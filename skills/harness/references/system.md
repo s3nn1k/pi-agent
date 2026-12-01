@@ -1,7 +1,5 @@
 # System prompt: AGENTS.md и APPEND_SYSTEM.md
 
-активация: путь "AGENTS.md", "APPEND_SYSTEM.md"
-
 ## Применимость
 
 Слой L0 - единственный текст, который виден всегда, до чтения любого скилла, и переживает
