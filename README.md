@@ -20,3 +20,5 @@ make init                                   # dev-tooling: prettier, typescript 
 `auth.json`, `trust.json`, `sessions/`, `missions/` - секреты и рантайм (gitignored);
 `npm/`, `node_modules/`, `bin/` - появляются при установке (источник правды пакетов -
 `settings.json:packages`).
+
+Правила Go - форк командного скилла в `skills/go/`; внешним каталогом не подключать.
