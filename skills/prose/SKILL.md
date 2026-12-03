@@ -133,15 +133,15 @@ description: |
 
 Что пишу -> раздел (индекс этой базы - единственный маршрут до разделов):
 
-| Что пишу                                      | Раздел                          |
-| --------------------------------------------- | ------------------------------- |
-| Ответ, предложение, пояснение в чате          | `references/answer.md`          |
-| Папка тех. проработки                         | `references/research/folder.md` |
-| `doc.md`, `plan.md`, `tests.md`, `compact.md` | `references/research/<файл>.md` |
-| `README.md`                                   | `references/readme.md`          |
-| Коммит, имя ветки, тег, тело MR, замечание    | `references/git-texts.md`       |
-| Анонс фичи в канал product                    | `references/product-message.md` |
-| Разбор инцидента (postmortem)                 | `references/incident-report.md` |
+| Что пишу                                                           | Раздел                          |
+| ------------------------------------------------------------------ | ------------------------------- |
+| Ответ, предложение, пояснение в чате                               | `references/answer.md`          |
+| Папка тех. проработки                                              | `references/research/folder.md` |
+| `solution.md`, `decisions.md`, `tests.md`, `plan.md`, `compact.md` | `references/research/<файл>.md` |
+| `README.md`                                                        | `references/readme.md`          |
+| Коммит, имя ветки, тег, тело MR, замечание                         | `references/git-texts.md`       |
+| Анонс фичи в канал product                                         | `references/product-message.md` |
+| Разбор инцидента (postmortem)                                      | `references/incident-report.md` |
 
 ## Workflow
 
@@ -154,7 +154,7 @@ description: |
 ## Где глубже
 
 - `references/answer.md` - форма диалога: что и как подавать в чате (AN-).
-- `references/research/` - `doc.md` (DC-), `plan.md` (PA-), `tests.md` (TC-), `compact.md`
-  (CD-), `folder.md` (FR-).
+- `references/research/` - `solution.md` (DC-), `decisions.md` (DN-), `tests.md` (TC-),
+  `plan.md` (PA-), `compact.md` (CD-), `folder.md` (FR-).
 - `references/readme.md` (RM-), `references/git-texts.md` (GT-),
   `references/product-message.md` (PM-), `references/incident-report.md` (IR-).
