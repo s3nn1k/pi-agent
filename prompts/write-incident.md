@@ -1,5 +1,5 @@
 ---
-description: Написать разбор инцидента (postmortem): шапка, разбор, таймлайн, action items, выводы
+description: "Написать разбор инцидента (postmortem): шапка, разбор, таймлайн, action items, выводы"
 argument-hint: "<имя инцидента> [дата] [участники]"
 ---
 
