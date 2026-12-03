@@ -96,6 +96,11 @@ sync    = origin догнан; base свежая (HEAD..origin/main = 0, либ�
   CLI не установлен - API хостинга тем же токеном (curl) или remote-подсказка из вывода
   push (GitLab печатает ссылку создания MR).
 
+- GX-13 Механика MR: создание - `glab mr create --description-file <файл>` (тело по
+  разделу git-текстов); скриншоты -
+  `glab api "projects/<ns>%2F<repo>/uploads" -F file=@<файл>`, markdown из ответа - в тело
+  MR; скрин-файлы не коммитятся.
+
 ## Каталог
 
 | Операция                                | Правила          |
@@ -106,6 +111,7 @@ sync    = origin догнан; base свежая (HEAD..origin/main = 0, либ�
 | CI после пуша                           | GX-8             |
 | Тег и релиз                             | GX-9..GX-11      |
 | Токен для CLI или API                   | GX-12            |
+| Создание MR, скриншоты                  | GX-13            |
 
 ## Workflow
 
