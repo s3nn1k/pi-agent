@@ -21,8 +21,6 @@ make init                                   # dev-tooling: prettier, typescript 
 `npm/`, `node_modules/`, `bin/` - появляются при установке (источник правды пакетов -
 `settings.json:packages`).
 
-`skills/go/`.
-
 ## Принципы
 
 - Слои по видимости: всегда в контексте - только то, что нужно до первого действия и
