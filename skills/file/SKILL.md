@@ -24,6 +24,7 @@ description: |
 | Что пишу    | Раздел             |
 | ----------- | ------------------ |
 | Любой `.md` | `references/md.md` |
+| Любой `.go` | `references/go.md` |
 
 ## Эталон
 
@@ -75,6 +76,9 @@ func (r *repository) UpsertPayment(ctx context.Context, p models.Payment) error 
 - CS-14 Больше ~4 аргументов функции (включая контекст) - группировать в params-структуру.
 - CS-16 Имя однозначно отражает назначение в контексте системы: контекст допускает
   несколько толкований (валюта, единица, направление) - уточнение в имени.
+- CS-17 Взаимоисключающие случаи - switch или match; guard-условия и ошибки - ранним
+  возвратом; цепочки else-if не используем. Проверка: перечислить ветвления диффа - каждая
+  цепочка else-if пересобрана.
 
 ## Workflow
 
@@ -85,3 +89,4 @@ func (r *repository) UpsertPayment(ctx context.Context, p models.Payment) error 
 
 - `references/md.md` - формат `.md`: переносы, пунктуация, таблицы, код-блоки, frontmatter
   (MD-).
+- `references/go.md` - дельты стиля Go: имена, идиомы, вид файла и теста (GO-). (MD-).
