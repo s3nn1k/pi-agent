@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.6.1",
+  "lastChangelogVersion": "1.7.0",
   "theme": "gruvbox-dark-soft",
   "defaultProvider": "router",
   "defaultModel": "frontier",
@@ -29,10 +29,7 @@
       ]
     }
   ],
-  "skills": [
-    "~/projects/work/engineering-standards/agents/skills/go-standards",
-    "~/projects/work/engineering-standards/agents/skills/go-integrations-tests"
-  ],
+  "skills": [],
   "quietStartup": false,
   "tuiMode": "fullscreen",
   "hideThinkingBlock": true,
