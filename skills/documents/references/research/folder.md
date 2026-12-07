@@ -7,12 +7,12 @@
 
 ```text
 ~/vaults/work/researches/<feature-slug>/    work-root тех. проработок
-  solution.md      grill-me       решение: проблема и цель, решение, граница, логика, риски
-  decisions.md     все этапы      почему: записи D-N
-  architecture.md  compose-it     раскладка: состав, контракты, данные, сервисы и модули, инфра, операции
-  tests.md         test-it        кейсы и фокус проверок
-  plan.md          plan-it        задачи, порядок, оценки, выкатка; статусы - implement-it
-  compact.md       compact-it     внешнему читателю
+  solution.md      grill-feature   решение: проблема и цель, решение, граница, логика, риски
+  decisions.md     все этапы       почему: записи D-N
+  architecture.md  compose-feature раскладка: состав, контракты, данные, сервисы и модули, инфра, операции
+  tests.md         test-feature    кейсы и фокус проверок
+  plan.md          plan-feature    задачи, порядок, оценки, выкатка; статусы - implement-feature
+  compact.md       compact-feature внешнему читателю
 ```
 
 ## Реестр правил
