@@ -21,10 +21,11 @@ description: |
 
 Что пишу -> раздел (индекс этой базы - единственный маршрут до разделов):
 
-| Что пишу    | Раздел             |
-| ----------- | ------------------ |
-| Любой `.md` | `references/md.md` |
-| Любой `.go` | `references/go.md` |
+| Что пишу      | Раздел               |
+| ------------- | -------------------- |
+| Любой `.md`   | `references/md.md`   |
+| Любой `.go`   | `references/go.md`   |
+| Любой `.html` | `references/html.md` |
 
 ## Эталон
 
@@ -90,3 +91,5 @@ func (r *repository) UpsertPayment(ctx context.Context, p models.Payment) error 
 - `references/md.md` - формат `.md`: переносы, пунктуация, таблицы, код-блоки, frontmatter
   (MD-).
 - `references/go.md` - дельты стиля Go: имена, идиомы, вид файла и теста (GO-). (MD-).
+- `references/html.md` - HTML-поверхность: валидность, формат, семантика, состояние, цвет
+  через `:root`, headless-проверка (HT-).

@@ -1,0 +1,112 @@
+<pre class="wall" data-wall="yaml-ci" aria-hidden="true">
+<span class="t-key">stages</span>:
+<span class="t-kw">  - </span>lint
+<span class="t-kw">  - </span>test
+<span class="t-kw">  - </span>build
+<span class="t-kw">  - </span>deploy
+
+<span class="t-key">variables</span>:
+<span class="t-key">  CACHE_DIR</span>: .cache
+<span class="t-key">  GOFLAGS</span>: -trimpath
+
+<span class="t-key">lint</span>:
+<span class="t-key">  stage</span>: lint
+<span class="t-key">  script</span>:
+<span class="t-kw">    - </span>make fmt
+<span class="t-kw">    - </span>make lint
+<span class="t-key">  cache</span>:
+<span class="t-key">    key</span>: lint-$CI_COMMIT_REF_SLUG
+<span class="t-key">    paths</span>:
+<span class="t-kw">      - </span>.cache
+<span class="t-key">  rules</span>:
+<span class="t-kw">    - </span>if: $CI_PIPELINE_SOURCE == <span class="t-str">"merge_request_event"</span>
+
+<span class="t-key">test</span>:
+<span class="t-key">  stage</span>: test
+<span class="t-key">  needs</span>: [lint]
+<span class="t-key">  parallel</span>:
+<span class="t-key">    matrix</span>:
+<span class="t-kw">      - </span>PG_VERSION: [<span class="t-str">"14"</span>, <span class="t-str">"16"</span>]
+<span class="t-key">  services</span>:
+<span class="t-kw">    - </span>postgres:$PG_VERSION
+<span class="t-key">  script</span>:
+<span class="t-kw">    - </span>go test ./... -race -count=<span class="t-num">1</span> -coverprofile=cover.out
+<span class="t-kw">    - </span>go tool cover -func cover.out | tail -<span class="t-num">1</span>
+<span class="t-key">  artifacts</span>:
+<span class="t-key">    when</span>: always
+<span class="t-key">    reports</span>:
+<span class="t-key">      coverage_report</span>:
+<span class="t-key">        coverage_format</span>: cobertura
+<span class="t-key">        path</span>: cover.xml
+<span class="t-key">  retry</span>:
+<span class="t-key">    max</span>: <span class="t-num">1</span>
+<span class="t-key">    when</span>: runner_system_failure
+
+<span class="t-key">deploy</span>:
+<span class="t-key">  stage</span>: deploy
+<span class="t-key">  needs</span>: [test]
+<span class="t-key">  environment</span>:
+<span class="t-key">    name</span>: production
+<span class="t-key">  only</span>:
+<span class="t-kw">    - </span>main
+<span class="t-key">  script</span>:
+<span class="t-kw">    - </span>docker build -t registry.example/app:latest .
+<span class="t-kw">    - </span>kubectl set image deployment/app app=registry.example/app:latest
+
+
+<span class="t-key">stages</span>:
+<span class="t-kw">  - </span>lint
+<span class="t-kw">  - </span>test
+<span class="t-kw">  - </span>build
+<span class="t-kw">  - </span>deploy
+
+<span class="t-key">variables</span>:
+<span class="t-key">  CACHE_DIR</span>: .cache
+<span class="t-key">  GOFLAGS</span>: -trimpath
+
+<span class="t-key">lint</span>:
+<span class="t-key">  stage</span>: lint
+<span class="t-key">  script</span>:
+<span class="t-kw">    - </span>make fmt
+<span class="t-kw">    - </span>make lint
+<span class="t-key">  cache</span>:
+<span class="t-key">    key</span>: lint-$CI_COMMIT_REF_SLUG
+<span class="t-key">    paths</span>:
+<span class="t-kw">      - </span>.cache
+<span class="t-key">  rules</span>:
+<span class="t-kw">    - </span>if: $CI_PIPELINE_SOURCE == <span class="t-str">"merge_request_event"</span>
+
+<span class="t-key">test</span>:
+<span class="t-key">  stage</span>: test
+<span class="t-key">  needs</span>: [lint]
+<span class="t-key">  parallel</span>:
+<span class="t-key">    matrix</span>:
+<span class="t-kw">      - </span>PG_VERSION: [<span class="t-str">"14"</span>, <span class="t-str">"16"</span>]
+<span class="t-key">  services</span>:
+<span class="t-kw">    - </span>postgres:$PG_VERSION
+<span class="t-key">  script</span>:
+<span class="t-kw">    - </span>go test ./... -race -count=<span class="t-num">1</span> -coverprofile=cover.out
+<span class="t-kw">    - </span>go tool cover -func cover.out | tail -<span class="t-num">1</span>
+<span class="t-key">  artifacts</span>:
+<span class="t-key">    when</span>: always
+<span class="t-key">    reports</span>:
+<span class="t-key">      coverage_report</span>:
+<span class="t-key">        coverage_format</span>: cobertura
+<span class="t-key">        path</span>: cover.xml
+<span class="t-key">  retry</span>:
+<span class="t-key">    max</span>: <span class="t-num">1</span>
+<span class="t-key">    when</span>: runner_system_failure
+
+<span class="t-key">deploy</span>:
+<span class="t-key">  stage</span>: deploy
+<span class="t-key">  needs</span>: [test]
+<span class="t-key">  environment</span>:
+<span class="t-key">    name</span>: production
+<span class="t-key">  only</span>:
+<span class="t-kw">    - </span>main
+<span class="t-key">  script</span>:
+<span class="t-kw">    - </span>docker build -t registry.example/app:latest .
+<span class="t-kw">    - </span>kubectl set image deployment/app app=registry.example/app:latest
+
+
+</pre>

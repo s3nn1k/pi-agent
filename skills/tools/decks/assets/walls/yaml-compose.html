@@ -1,0 +1,92 @@
+<pre class="wall" data-wall="yaml-compose" aria-hidden="true">
+<span class="t-key">services</span>:
+<span class="t-key">  app</span>:
+<span class="t-key">    build</span>: .
+<span class="t-key">    image</span>: registry.example/app:latest
+<span class="t-key">    restart</span>: unless-stopped
+<span class="t-key">    environment</span>:
+<span class="t-key">      LOG_LEVEL</span>: info
+<span class="t-key">      HTTP_ADDR</span>: <span class="t-str">":8080"</span>
+<span class="t-key">      METRICS_ADDR</span>: <span class="t-str">":9090"</span>
+<span class="t-key">    depends_on</span>:
+<span class="t-key">      db</span>:
+<span class="t-key">        condition</span>: service_healthy
+<span class="t-key">      cache</span>:
+<span class="t-key">        condition</span>: service_started
+<span class="t-key">    healthcheck</span>:
+<span class="t-key">      test</span>: [<span class="t-str">"CMD"</span>, <span class="t-str">"wget"</span>, <span class="t-str">"-qO-"</span>, <span class="t-str">"http://localhost:8080/healthz"</span>]
+<span class="t-key">      interval</span>: <span class="t-num">10s</span>
+<span class="t-key">      timeout</span>: <span class="t-num">3s</span>
+<span class="t-key">      retries</span>: <span class="t-num">3</span>
+<span class="t-key">    deploy</span>:
+<span class="t-key">      resources</span>:
+<span class="t-key">        limits</span>:
+<span class="t-key">          cpus</span>: <span class="t-str">"1.0"</span>
+<span class="t-key">          memory</span>: 512M
+
+<span class="t-key">  db</span>:
+<span class="t-key">    image</span>: postgres:<span class="t-num">16</span>
+<span class="t-key">    environment</span>:
+<span class="t-key">      POSTGRES_USER</span>: app
+<span class="t-key">      POSTGRES_DB</span>: app
+<span class="t-key">    volumes</span>:
+<span class="t-kw">      - </span>pgdata:/var/lib/postgresql/data
+<span class="t-key">    healthcheck</span>:
+<span class="t-key">      test</span>: [<span class="t-str">"CMD-SHELL"</span>, <span class="t-str">"pg_isready -U app"</span>]
+<span class="t-key">      interval</span>: <span class="t-num">5s</span>
+<span class="t-key">      retries</span>: <span class="t-num">10</span>
+
+<span class="t-key">  cache</span>:
+<span class="t-key">    image</span>: redis:<span class="t-num">7</span>
+<span class="t-key">    command</span>: [<span class="t-str">"redis-server"</span>, <span class="t-str">"--maxmemory"</span>, <span class="t-str">"128mb"</span>, <span class="t-str">"--maxmemory-policy"</span>, <span class="t-str">"allkeys-lru"</span>]
+
+<span class="t-key">volumes</span>:
+<span class="t-key">  pgdata</span>:
+
+
+<span class="t-key">services</span>:
+<span class="t-key">  app</span>:
+<span class="t-key">    build</span>: .
+<span class="t-key">    image</span>: registry.example/app:latest
+<span class="t-key">    restart</span>: unless-stopped
+<span class="t-key">    environment</span>:
+<span class="t-key">      LOG_LEVEL</span>: info
+<span class="t-key">      HTTP_ADDR</span>: <span class="t-str">":8080"</span>
+<span class="t-key">      METRICS_ADDR</span>: <span class="t-str">":9090"</span>
+<span class="t-key">    depends_on</span>:
+<span class="t-key">      db</span>:
+<span class="t-key">        condition</span>: service_healthy
+<span class="t-key">      cache</span>:
+<span class="t-key">        condition</span>: service_started
+<span class="t-key">    healthcheck</span>:
+<span class="t-key">      test</span>: [<span class="t-str">"CMD"</span>, <span class="t-str">"wget"</span>, <span class="t-str">"-qO-"</span>, <span class="t-str">"http://localhost:8080/healthz"</span>]
+<span class="t-key">      interval</span>: <span class="t-num">10s</span>
+<span class="t-key">      timeout</span>: <span class="t-num">3s</span>
+<span class="t-key">      retries</span>: <span class="t-num">3</span>
+<span class="t-key">    deploy</span>:
+<span class="t-key">      resources</span>:
+<span class="t-key">        limits</span>:
+<span class="t-key">          cpus</span>: <span class="t-str">"1.0"</span>
+<span class="t-key">          memory</span>: 512M
+
+<span class="t-key">  db</span>:
+<span class="t-key">    image</span>: postgres:<span class="t-num">16</span>
+<span class="t-key">    environment</span>:
+<span class="t-key">      POSTGRES_USER</span>: app
+<span class="t-key">      POSTGRES_DB</span>: app
+<span class="t-key">    volumes</span>:
+<span class="t-kw">      - </span>pgdata:/var/lib/postgresql/data
+<span class="t-key">    healthcheck</span>:
+<span class="t-key">      test</span>: [<span class="t-str">"CMD-SHELL"</span>, <span class="t-str">"pg_isready -U app"</span>]
+<span class="t-key">      interval</span>: <span class="t-num">5s</span>
+<span class="t-key">      retries</span>: <span class="t-num">10</span>
+
+<span class="t-key">  cache</span>:
+<span class="t-key">    image</span>: redis:<span class="t-num">7</span>
+<span class="t-key">    command</span>: [<span class="t-str">"redis-server"</span>, <span class="t-str">"--maxmemory"</span>, <span class="t-str">"128mb"</span>, <span class="t-str">"--maxmemory-policy"</span>, <span class="t-str">"allkeys-lru"</span>]
+
+<span class="t-key">volumes</span>:
+<span class="t-key">  pgdata</span>:
+
+
+</pre>

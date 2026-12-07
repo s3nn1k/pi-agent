@@ -1,0 +1,88 @@
+<pre class="wall" data-wall="rs-cache" aria-hidden="true">
+<span class="t-kw">impl</span>&lt;<span class="t-typ">K</span>, <span class="t-typ">V</span>&gt; <span class="t-typ">LruCache</span>&lt;<span class="t-typ">K</span>, <span class="t-typ">V</span>&gt;
+<span class="t-kw">where</span>
+    <span class="t-typ">K</span>: <span class="t-typ">Hash</span> + <span class="t-typ">Eq</span> + <span class="t-typ">Clone</span>,
+{
+    <span class="t-kw">pub</span> <span class="t-kw">fn</span> <span class="t-fn">get</span>(&amp;<span class="t-kw">mut</span> <span class="t-kw">self</span>, key: &amp;<span class="t-typ">K</span>) -&gt; <span class="t-typ">Option</span>&lt;&amp;<span class="t-typ">V</span>&gt; {
+        <span class="t-kw">let</span> node = <span class="t-kw">self</span>.map.<span class="t-fn">get</span>(key)?;
+        <span class="t-kw">let</span> ptr = <span class="t-typ">NonNull</span>::<span class="t-fn">from</span>(*node);
+        <span class="t-kw">self</span>.<span class="t-fn">touch</span>(ptr);
+        <span class="t-kw">unsafe</span> { <span class="t-typ">Some</span>(&amp;(*ptr.<span class="t-fn">as_ptr</span>()).value) }
+    }
+
+    <span class="t-kw">pub</span> <span class="t-kw">fn</span> <span class="t-fn">insert</span>(&amp;<span class="t-kw">mut</span> <span class="t-kw">self</span>, key: <span class="t-typ">K</span>, value: <span class="t-typ">V</span>) -&gt; <span class="t-typ">Option</span>&lt;<span class="t-typ">V</span>&gt; {
+        <span class="t-kw">match</span> <span class="t-kw">self</span>.map.<span class="t-fn">entry</span>(key) {
+            <span class="t-typ">Entry</span>::<span class="t-typ">Occupied</span>(<span class="t-kw">mut</span> slot) =&gt; {
+                <span class="t-kw">let</span> node = <span class="t-typ">NonNull</span>::<span class="t-fn">from</span>(*slot.<span class="t-fn">get</span>());
+                <span class="t-kw">unsafe</span> { std::mem::<span class="t-fn">replace</span>(&amp;<span class="t-kw">mut</span> (*node.<span class="t-fn">as_ptr</span>()).value, value) }
+            }
+            <span class="t-typ">Entry</span>::<span class="t-typ">Vacant</span>(slot) =&gt; {
+                <span class="t-kw">let</span> key = slot.<span class="t-fn">key</span>().<span class="t-fn">clone</span>();
+                <span class="t-kw">let</span> node = <span class="t-typ">Box</span>::<span class="t-fn">new</span>(<span class="t-typ">Node</span> { key, value, prev: <span class="t-typ">None</span>, next: <span class="t-typ">None</span> });
+                <span class="t-kw">let</span> ptr = <span class="t-typ">NonNull</span>::<span class="t-fn">from</span>(<span class="t-typ">Box</span>::<span class="t-fn">leak</span>(node));
+                slot.<span class="t-fn">insert</span>(ptr);
+                <span class="t-kw">self</span>.<span class="t-fn">push_front</span>(ptr);
+                <span class="t-kw">self</span>.len += <span class="t-num">1</span>;
+                <span class="t-kw">if</span> <span class="t-kw">self</span>.len &gt; <span class="t-kw">self</span>.capacity {
+                    <span class="t-kw">self</span>.<span class="t-fn">evict_last</span>();
+                }
+                <span class="t-typ">None</span>
+            }
+        }
+    }
+
+    <span class="t-kw">fn</span> <span class="t-fn">evict_last</span>(&amp;<span class="t-kw">mut</span> <span class="t-kw">self</span>) -&gt; <span class="t-typ">Option</span>&lt;<span class="t-typ">V</span>&gt; {
+        <span class="t-kw">let</span> last = <span class="t-kw">self</span>.tail?;
+        <span class="t-kw">self</span>.<span class="t-fn">detach</span>(last);
+        <span class="t-kw">let</span> node = <span class="t-kw">unsafe</span> { <span class="t-typ">Box</span>::<span class="t-fn">from_raw</span>(last.<span class="t-fn">as_ptr</span>()) };
+        <span class="t-kw">self</span>.map.<span class="t-fn">remove</span>(&amp;node.key);
+        <span class="t-kw">self</span>.len -= <span class="t-num">1</span>;
+        <span class="t-typ">Some</span>(node.value)
+    }
+}
+
+
+<span class="t-kw">impl</span>&lt;<span class="t-typ">K</span>, <span class="t-typ">V</span>&gt; <span class="t-typ">LruCache</span>&lt;<span class="t-typ">K</span>, <span class="t-typ">V</span>&gt;
+<span class="t-kw">where</span>
+    <span class="t-typ">K</span>: <span class="t-typ">Hash</span> + <span class="t-typ">Eq</span> + <span class="t-typ">Clone</span>,
+{
+    <span class="t-kw">pub</span> <span class="t-kw">fn</span> <span class="t-fn">get</span>(&amp;<span class="t-kw">mut</span> <span class="t-kw">self</span>, key: &amp;<span class="t-typ">K</span>) -&gt; <span class="t-typ">Option</span>&lt;&amp;<span class="t-typ">V</span>&gt; {
+        <span class="t-kw">let</span> node = <span class="t-kw">self</span>.map.<span class="t-fn">get</span>(key)?;
+        <span class="t-kw">let</span> ptr = <span class="t-typ">NonNull</span>::<span class="t-fn">from</span>(*node);
+        <span class="t-kw">self</span>.<span class="t-fn">touch</span>(ptr);
+        <span class="t-kw">unsafe</span> { <span class="t-typ">Some</span>(&amp;(*ptr.<span class="t-fn">as_ptr</span>()).value) }
+    }
+
+    <span class="t-kw">pub</span> <span class="t-kw">fn</span> <span class="t-fn">insert</span>(&amp;<span class="t-kw">mut</span> <span class="t-kw">self</span>, key: <span class="t-typ">K</span>, value: <span class="t-typ">V</span>) -&gt; <span class="t-typ">Option</span>&lt;<span class="t-typ">V</span>&gt; {
+        <span class="t-kw">match</span> <span class="t-kw">self</span>.map.<span class="t-fn">entry</span>(key) {
+            <span class="t-typ">Entry</span>::<span class="t-typ">Occupied</span>(<span class="t-kw">mut</span> slot) =&gt; {
+                <span class="t-kw">let</span> node = <span class="t-typ">NonNull</span>::<span class="t-fn">from</span>(*slot.<span class="t-fn">get</span>());
+                <span class="t-kw">unsafe</span> { std::mem::<span class="t-fn">replace</span>(&amp;<span class="t-kw">mut</span> (*node.<span class="t-fn">as_ptr</span>()).value, value) }
+            }
+            <span class="t-typ">Entry</span>::<span class="t-typ">Vacant</span>(slot) =&gt; {
+                <span class="t-kw">let</span> key = slot.<span class="t-fn">key</span>().<span class="t-fn">clone</span>();
+                <span class="t-kw">let</span> node = <span class="t-typ">Box</span>::<span class="t-fn">new</span>(<span class="t-typ">Node</span> { key, value, prev: <span class="t-typ">None</span>, next: <span class="t-typ">None</span> });
+                <span class="t-kw">let</span> ptr = <span class="t-typ">NonNull</span>::<span class="t-fn">from</span>(<span class="t-typ">Box</span>::<span class="t-fn">leak</span>(node));
+                slot.<span class="t-fn">insert</span>(ptr);
+                <span class="t-kw">self</span>.<span class="t-fn">push_front</span>(ptr);
+                <span class="t-kw">self</span>.len += <span class="t-num">1</span>;
+                <span class="t-kw">if</span> <span class="t-kw">self</span>.len &gt; <span class="t-kw">self</span>.capacity {
+                    <span class="t-kw">self</span>.<span class="t-fn">evict_last</span>();
+                }
+                <span class="t-typ">None</span>
+            }
+        }
+    }
+
+    <span class="t-kw">fn</span> <span class="t-fn">evict_last</span>(&amp;<span class="t-kw">mut</span> <span class="t-kw">self</span>) -&gt; <span class="t-typ">Option</span>&lt;<span class="t-typ">V</span>&gt; {
+        <span class="t-kw">let</span> last = <span class="t-kw">self</span>.tail?;
+        <span class="t-kw">self</span>.<span class="t-fn">detach</span>(last);
+        <span class="t-kw">let</span> node = <span class="t-kw">unsafe</span> { <span class="t-typ">Box</span>::<span class="t-fn">from_raw</span>(last.<span class="t-fn">as_ptr</span>()) };
+        <span class="t-kw">self</span>.map.<span class="t-fn">remove</span>(&amp;node.key);
+        <span class="t-kw">self</span>.len -= <span class="t-num">1</span>;
+        <span class="t-typ">Some</span>(node.value)
+    }
+}
+
+
+</pre>

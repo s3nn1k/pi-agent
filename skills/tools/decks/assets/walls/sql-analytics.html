@@ -1,0 +1,76 @@
+<pre class="wall" data-wall="sql-analytics" aria-hidden="true">
+<span class="t-cm">-- events for today grouped by type; without a composite</span>
+<span class="t-cm">-- index the plan falls back to a Seq Scan</span>
+<span class="t-kw">SELECT</span> type, <span class="t-fn">count</span>(*) <span class="t-kw">AS</span> cnt,
+       <span class="t-fn">percentile_cont</span>(<span class="t-num">0.5</span>) <span class="t-kw">WITHIN</span> <span class="t-kw">GROUP</span> (<span class="t-kw">ORDER</span> <span class="t-kw">BY</span> duration_ms) <span class="t-kw">AS</span> p50,
+       <span class="t-fn">percentile_cont</span>(<span class="t-num">0.99</span>) <span class="t-kw">WITHIN</span> <span class="t-kw">GROUP</span> (<span class="t-kw">ORDER</span> <span class="t-kw">BY</span> duration_ms) <span class="t-kw">AS</span> p99
+<span class="t-kw">FROM</span> events
+<span class="t-kw">WHERE</span> ts &gt;= <span class="t-fn">date_trunc</span>(<span class="t-str">'day'</span>, <span class="t-fn">now</span>())
+  <span class="t-kw">AND</span> ts &lt;  <span class="t-fn">date_trunc</span>(<span class="t-str">'day'</span>, <span class="t-fn">now</span>()) + interval <span class="t-str">'1 day'</span>
+<span class="t-kw">GROUP</span> <span class="t-kw">BY</span> type
+<span class="t-kw">ORDER</span> <span class="t-kw">BY</span> cnt <span class="t-kw">DESC</span>;
+
+<span class="t-cm">-- Seq Scan on events  (cost=0.00..186420.00 rows=48211 width=18)</span>
+<span class="t-cm">--   Filter: ((ts &gt;= date_trunc('day'::text, now())) AND (ts &lt; ...))</span>
+<span class="t-cm">--   Rows Removed by Filter: 3912077</span>
+<span class="t-cm">-- Planning Time: 0.121 ms</span>
+
+<span class="t-kw">CREATE</span> <span class="t-kw">INDEX</span> <span class="t-kw">CONCURRENTLY</span> events_day_type_idx
+    <span class="t-kw">ON</span> events (ts, type)
+    <span class="t-kw">INCLUDE</span> (duration_ms);
+
+<span class="t-kw">ANALYZE</span> events;
+
+<span class="t-cm">-- Index Only Scan using events_day_type_idx</span>
+<span class="t-cm">--   Index Cond: ((ts &gt;= date_trunc('day'::text, now())) AND (ts &lt; ...))</span>
+<span class="t-cm">--   Heap Fetches: 0</span>
+
+<span class="t-kw">WITH</span> per_hour <span class="t-kw">AS</span> (
+    <span class="t-kw">SELECT</span> <span class="t-fn">date_trunc</span>(<span class="t-str">'hour'</span>, ts) <span class="t-kw">AS</span> hour, type, <span class="t-fn">count</span>(*) <span class="t-kw">AS</span> cnt
+    <span class="t-kw">FROM</span> events
+    <span class="t-kw">WHERE</span> ts &gt; <span class="t-fn">now</span>() - interval <span class="t-str">'24 hours'</span>
+    <span class="t-kw">GROUP</span> <span class="t-kw">BY</span> <span class="t-num">1</span>, <span class="t-num">2</span>
+)
+<span class="t-kw">SELECT</span> hour, type, cnt, cnt - <span class="t-fn">lag</span>(cnt) <span class="t-kw">OVER</span> (<span class="t-kw">PARTITION</span> <span class="t-kw">BY</span> type <span class="t-kw">ORDER</span> <span class="t-kw">BY</span> hour) <span class="t-kw">AS</span> delta
+<span class="t-kw">FROM</span> per_hour
+<span class="t-kw">ORDER</span> <span class="t-kw">BY</span> hour, type;
+
+
+<span class="t-cm">-- events for today grouped by type; without a composite</span>
+<span class="t-cm">-- index the plan falls back to a Seq Scan</span>
+<span class="t-kw">SELECT</span> type, <span class="t-fn">count</span>(*) <span class="t-kw">AS</span> cnt,
+       <span class="t-fn">percentile_cont</span>(<span class="t-num">0.5</span>) <span class="t-kw">WITHIN</span> <span class="t-kw">GROUP</span> (<span class="t-kw">ORDER</span> <span class="t-kw">BY</span> duration_ms) <span class="t-kw">AS</span> p50,
+       <span class="t-fn">percentile_cont</span>(<span class="t-num">0.99</span>) <span class="t-kw">WITHIN</span> <span class="t-kw">GROUP</span> (<span class="t-kw">ORDER</span> <span class="t-kw">BY</span> duration_ms) <span class="t-kw">AS</span> p99
+<span class="t-kw">FROM</span> events
+<span class="t-kw">WHERE</span> ts &gt;= <span class="t-fn">date_trunc</span>(<span class="t-str">'day'</span>, <span class="t-fn">now</span>())
+  <span class="t-kw">AND</span> ts &lt;  <span class="t-fn">date_trunc</span>(<span class="t-str">'day'</span>, <span class="t-fn">now</span>()) + interval <span class="t-str">'1 day'</span>
+<span class="t-kw">GROUP</span> <span class="t-kw">BY</span> type
+<span class="t-kw">ORDER</span> <span class="t-kw">BY</span> cnt <span class="t-kw">DESC</span>;
+
+<span class="t-cm">-- Seq Scan on events  (cost=0.00..186420.00 rows=48211 width=18)</span>
+<span class="t-cm">--   Filter: ((ts &gt;= date_trunc('day'::text, now())) AND (ts &lt; ...))</span>
+<span class="t-cm">--   Rows Removed by Filter: 3912077</span>
+<span class="t-cm">-- Planning Time: 0.121 ms</span>
+
+<span class="t-kw">CREATE</span> <span class="t-kw">INDEX</span> <span class="t-kw">CONCURRENTLY</span> events_day_type_idx
+    <span class="t-kw">ON</span> events (ts, type)
+    <span class="t-kw">INCLUDE</span> (duration_ms);
+
+<span class="t-kw">ANALYZE</span> events;
+
+<span class="t-cm">-- Index Only Scan using events_day_type_idx</span>
+<span class="t-cm">--   Index Cond: ((ts &gt;= date_trunc('day'::text, now())) AND (ts &lt; ...))</span>
+<span class="t-cm">--   Heap Fetches: 0</span>
+
+<span class="t-kw">WITH</span> per_hour <span class="t-kw">AS</span> (
+    <span class="t-kw">SELECT</span> <span class="t-fn">date_trunc</span>(<span class="t-str">'hour'</span>, ts) <span class="t-kw">AS</span> hour, type, <span class="t-fn">count</span>(*) <span class="t-kw">AS</span> cnt
+    <span class="t-kw">FROM</span> events
+    <span class="t-kw">WHERE</span> ts &gt; <span class="t-fn">now</span>() - interval <span class="t-str">'24 hours'</span>
+    <span class="t-kw">GROUP</span> <span class="t-kw">BY</span> <span class="t-num">1</span>, <span class="t-num">2</span>
+)
+<span class="t-kw">SELECT</span> hour, type, cnt, cnt - <span class="t-fn">lag</span>(cnt) <span class="t-kw">OVER</span> (<span class="t-kw">PARTITION</span> <span class="t-kw">BY</span> type <span class="t-kw">ORDER</span> <span class="t-kw">BY</span> hour) <span class="t-kw">AS</span> delta
+<span class="t-kw">FROM</span> per_hour
+<span class="t-kw">ORDER</span> <span class="t-kw">BY</span> hour, type;
+
+
+</pre>

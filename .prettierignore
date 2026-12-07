@@ -1,6 +1,7 @@
 node_modules/
 npm/
 skills/telegram/scripts/node_modules/
+skills/tools/decks/assets/
 .claude/
 sessions/
 bin/

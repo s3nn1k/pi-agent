@@ -1,0 +1,43 @@
+describe("tokenizer", () => {
+  it("splits words, numbers and punctuation", () => {
+    expect(tokenize("hello, world 42!")).toEqual([
+      { type: "word", value: "hello", pos: 0 },
+      { type: "punct", value: ",", pos: 5 },
+      { type: "word", value: "world", pos: 7 },
+      { type: "number", value: "42", pos: 13 },
+      { type: "punct", value: "!", pos: 15 },
+    ]);
+  });
+
+  it("keeps string literals intact", () => {
+    expect(tokenize('say "hi there" now')).toEqual([
+      { type: "word", value: "say", pos: 0 },
+      { type: "string", value: "hi there", pos: 4 },
+      { type: "word", value: "now", pos: 15 },
+    ]);
+  });
+
+  it("reports position of an unterminated string", () => {
+    expect(() => tokenize('say "oops')).toThrow(/unterminated string at 4/);
+  });
+
+  it.each([
+    ["", 0],
+    ["   ", 0],
+    ["a b c", 3],
+    ["a  b\nc", 3],
+  ])("tokenizes %j into %i tokens", (input, count) => {
+    expect(tokenize(input)).toHaveLength(count);
+  });
+});
+
+describe("parser", () => {
+  it("builds a balanced tree for quoted phrases", () => {
+    const ast = parse('author:"doe j" AND (tag:rust OR tag:go)');
+    expect(ast).toMatchObject({
+      type: "and",
+      left: { type: "field", field: "author" },
+      right: { type: "or" },
+    });
+  });
+});

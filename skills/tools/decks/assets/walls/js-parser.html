@@ -1,0 +1,92 @@
+<pre class="wall" data-wall="js-parser" aria-hidden="true">
+<span class="t-fn">describe</span>(<span class="t-str">"tokenizer"</span>, () =&gt; {
+  <span class="t-fn">it</span>(<span class="t-str">"splits words, numbers and punctuation"</span>, () =&gt; {
+    <span class="t-fn">expect</span>(<span class="t-fn">tokenize</span>(<span class="t-str">"hello, world 42!"</span>)).<span class="t-fn">toEqual</span>([
+      { type: <span class="t-str">"word"</span>, value: <span class="t-str">"hello"</span>, pos: <span class="t-num">0</span> },
+      { type: <span class="t-str">"punct"</span>, value: <span class="t-str">","</span>, pos: <span class="t-num">5</span> },
+      { type: <span class="t-str">"word"</span>, value: <span class="t-str">"world"</span>, pos: <span class="t-num">7</span> },
+      { type: <span class="t-str">"number"</span>, value: <span class="t-str">"42"</span>, pos: <span class="t-num">13</span> },
+      { type: <span class="t-str">"punct"</span>, value: <span class="t-str">"!"</span>, pos: <span class="t-num">15</span> },
+    ]);
+  });
+
+  <span class="t-fn">it</span>(<span class="t-str">"keeps string literals intact"</span>, () =&gt; {
+    <span class="t-fn">expect</span>(<span class="t-fn">tokenize</span>(<span class="t-str">'say "hi there" now'</span>)).<span class="t-fn">toEqual</span>([
+      { type: <span class="t-str">"word"</span>, value: <span class="t-str">"say"</span>, pos: <span class="t-num">0</span> },
+      { type: <span class="t-str">"string"</span>, value: <span class="t-str">"hi there"</span>, pos: <span class="t-num">4</span> },
+      { type: <span class="t-str">"word"</span>, value: <span class="t-str">"now"</span>, pos: <span class="t-num">15</span> },
+    ]);
+  });
+
+  <span class="t-fn">it</span>(<span class="t-str">"reports position of an unterminated string"</span>, () =&gt; {
+    <span class="t-fn">expect</span>(() =&gt; <span class="t-fn">tokenize</span>(<span class="t-str">'say "oops'</span>)).<span class="t-fn">toThrow</span>(/unterminated string at <span class="t-num">4</span>/);
+  });
+
+  it.<span class="t-fn">each</span>([
+    [<span class="t-str">""</span>, <span class="t-num">0</span>],
+    [<span class="t-str">"   "</span>, <span class="t-num">0</span>],
+    [<span class="t-str">"a b c"</span>, <span class="t-num">3</span>],
+    [<span class="t-str">"a  b\nc"</span>, <span class="t-num">3</span>],
+  ])(<span class="t-str">"tokenizes %j into %i tokens"</span>, (input, count) =&gt; {
+    <span class="t-fn">expect</span>(<span class="t-fn">tokenize</span>(input)).<span class="t-fn">toHaveLength</span>(count);
+  });
+});
+
+<span class="t-fn">describe</span>(<span class="t-str">"parser"</span>, () =&gt; {
+  <span class="t-fn">it</span>(<span class="t-str">"builds a balanced tree for quoted phrases"</span>, () =&gt; {
+    <span class="t-kw">const</span> ast = <span class="t-fn">parse</span>(<span class="t-str">'author:"doe j" AND (tag:rust OR tag:go)'</span>);
+    <span class="t-fn">expect</span>(ast).<span class="t-fn">toMatchObject</span>({
+      type: <span class="t-str">"and"</span>,
+      left: { type: <span class="t-str">"field"</span>, field: <span class="t-str">"author"</span> },
+      right: { type: <span class="t-str">"or"</span> },
+    });
+  });
+});
+
+
+<span class="t-fn">describe</span>(<span class="t-str">"tokenizer"</span>, () =&gt; {
+  <span class="t-fn">it</span>(<span class="t-str">"splits words, numbers and punctuation"</span>, () =&gt; {
+    <span class="t-fn">expect</span>(<span class="t-fn">tokenize</span>(<span class="t-str">"hello, world 42!"</span>)).<span class="t-fn">toEqual</span>([
+      { type: <span class="t-str">"word"</span>, value: <span class="t-str">"hello"</span>, pos: <span class="t-num">0</span> },
+      { type: <span class="t-str">"punct"</span>, value: <span class="t-str">","</span>, pos: <span class="t-num">5</span> },
+      { type: <span class="t-str">"word"</span>, value: <span class="t-str">"world"</span>, pos: <span class="t-num">7</span> },
+      { type: <span class="t-str">"number"</span>, value: <span class="t-str">"42"</span>, pos: <span class="t-num">13</span> },
+      { type: <span class="t-str">"punct"</span>, value: <span class="t-str">"!"</span>, pos: <span class="t-num">15</span> },
+    ]);
+  });
+
+  <span class="t-fn">it</span>(<span class="t-str">"keeps string literals intact"</span>, () =&gt; {
+    <span class="t-fn">expect</span>(<span class="t-fn">tokenize</span>(<span class="t-str">'say "hi there" now'</span>)).<span class="t-fn">toEqual</span>([
+      { type: <span class="t-str">"word"</span>, value: <span class="t-str">"say"</span>, pos: <span class="t-num">0</span> },
+      { type: <span class="t-str">"string"</span>, value: <span class="t-str">"hi there"</span>, pos: <span class="t-num">4</span> },
+      { type: <span class="t-str">"word"</span>, value: <span class="t-str">"now"</span>, pos: <span class="t-num">15</span> },
+    ]);
+  });
+
+  <span class="t-fn">it</span>(<span class="t-str">"reports position of an unterminated string"</span>, () =&gt; {
+    <span class="t-fn">expect</span>(() =&gt; <span class="t-fn">tokenize</span>(<span class="t-str">'say "oops'</span>)).<span class="t-fn">toThrow</span>(/unterminated string at <span class="t-num">4</span>/);
+  });
+
+  it.<span class="t-fn">each</span>([
+    [<span class="t-str">""</span>, <span class="t-num">0</span>],
+    [<span class="t-str">"   "</span>, <span class="t-num">0</span>],
+    [<span class="t-str">"a b c"</span>, <span class="t-num">3</span>],
+    [<span class="t-str">"a  b\nc"</span>, <span class="t-num">3</span>],
+  ])(<span class="t-str">"tokenizes %j into %i tokens"</span>, (input, count) =&gt; {
+    <span class="t-fn">expect</span>(<span class="t-fn">tokenize</span>(input)).<span class="t-fn">toHaveLength</span>(count);
+  });
+});
+
+<span class="t-fn">describe</span>(<span class="t-str">"parser"</span>, () =&gt; {
+  <span class="t-fn">it</span>(<span class="t-str">"builds a balanced tree for quoted phrases"</span>, () =&gt; {
+    <span class="t-kw">const</span> ast = <span class="t-fn">parse</span>(<span class="t-str">'author:"doe j" AND (tag:rust OR tag:go)'</span>);
+    <span class="t-fn">expect</span>(ast).<span class="t-fn">toMatchObject</span>({
+      type: <span class="t-str">"and"</span>,
+      left: { type: <span class="t-str">"field"</span>, field: <span class="t-str">"author"</span> },
+      right: { type: <span class="t-str">"or"</span> },
+    });
+  });
+});
+
+
+</pre>

@@ -1,0 +1,102 @@
+<pre class="wall" data-wall="c-ringbuf" aria-hidden="true">
+    <span class="t-cm">/* the slot is released only after a successful flush */</span>
+    <span class="t-kw">while</span> (rb-&gt;head != rb-&gt;tail) {
+        entry = &amp;rb-&gt;entries[rb-&gt;tail &amp; rb-&gt;mask];
+
+        <span class="t-kw">if</span> (entry-&gt;seq != rb-&gt;tail)
+            <span class="t-kw">break</span>;              <span class="t-cm">/* writer has not finished yet */</span>
+
+        <span class="t-kw">if</span> (entry-&gt;flags &amp; <span class="t-typ">FLAG_DIRTY</span>) {
+            n = <span class="t-fn">write</span>(rb-&gt;fd, entry-&gt;data, entry-&gt;len);
+            <span class="t-kw">if</span> (n &lt; <span class="t-num">0</span>) {
+                <span class="t-kw">if</span> (errno == <span class="t-typ">EINTR</span> || errno == <span class="t-typ">EAGAIN</span>)
+                    <span class="t-kw">break</span>;
+                <span class="t-kw">return</span> -errno;
+            }
+            <span class="t-kw">if</span> ((<span class="t-kw">size_t</span>)n != entry-&gt;len) {
+                <span class="t-fn">memmove</span>(entry-&gt;data, entry-&gt;data + n, entry-&gt;len - n);
+                entry-&gt;len -= n;
+                <span class="t-kw">break</span>;          <span class="t-cm">/* short write, finish next time */</span>
+            }
+            <span class="t-fn">__atomic_clear</span>(&amp;entry-&gt;flags, __ATOMIC_RELEASE);
+        }
+
+        rb-&gt;tail++;
+        flushed++;
+    }
+
+    rb-&gt;last_flush = <span class="t-fn">now_ms</span>();
+    <span class="t-kw">return</span> flushed;
+}
+
+<span class="t-kw">int</span> <span class="t-fn">ringbuf_push</span>(ringbuf_t *rb, <span class="t-kw">const</span> <span class="t-kw">void</span> *data, <span class="t-kw">size_t</span> len)
+{
+    <span class="t-kw">uint64_t</span> head = <span class="t-fn">__atomic_load_n</span>(&amp;rb-&gt;head, __ATOMIC_ACQUIRE);
+    entry_t *entry = &amp;rb-&gt;entries[head &amp; rb-&gt;mask];
+
+    <span class="t-kw">if</span> (head - rb-&gt;tail &gt;= rb-&gt;capacity)
+        <span class="t-kw">return</span> -<span class="t-typ">ENOSPC</span>;         <span class="t-cm">/* consumer is too slow */</span>
+
+    <span class="t-kw">if</span> (len &gt; <span class="t-kw">sizeof</span>(entry-&gt;data))
+        <span class="t-kw">return</span> -E2BIG;
+
+    <span class="t-fn">memcpy</span>(entry-&gt;data, data, len);
+    entry-&gt;len = len;
+    entry-&gt;seq = head;
+    <span class="t-fn">__atomic_store_n</span>(&amp;entry-&gt;flags, <span class="t-typ">FLAG_DIRTY</span>, __ATOMIC_RELAXED);
+    <span class="t-fn">__atomic_store_n</span>(&amp;rb-&gt;head, head + <span class="t-num">1</span>, __ATOMIC_RELEASE);
+    <span class="t-kw">return</span> <span class="t-num">0</span>;
+}
+
+
+    <span class="t-cm">/* the slot is released only after a successful flush */</span>
+    <span class="t-kw">while</span> (rb-&gt;head != rb-&gt;tail) {
+        entry = &amp;rb-&gt;entries[rb-&gt;tail &amp; rb-&gt;mask];
+
+        <span class="t-kw">if</span> (entry-&gt;seq != rb-&gt;tail)
+            <span class="t-kw">break</span>;              <span class="t-cm">/* writer has not finished yet */</span>
+
+        <span class="t-kw">if</span> (entry-&gt;flags &amp; <span class="t-typ">FLAG_DIRTY</span>) {
+            n = <span class="t-fn">write</span>(rb-&gt;fd, entry-&gt;data, entry-&gt;len);
+            <span class="t-kw">if</span> (n &lt; <span class="t-num">0</span>) {
+                <span class="t-kw">if</span> (errno == <span class="t-typ">EINTR</span> || errno == <span class="t-typ">EAGAIN</span>)
+                    <span class="t-kw">break</span>;
+                <span class="t-kw">return</span> -errno;
+            }
+            <span class="t-kw">if</span> ((<span class="t-kw">size_t</span>)n != entry-&gt;len) {
+                <span class="t-fn">memmove</span>(entry-&gt;data, entry-&gt;data + n, entry-&gt;len - n);
+                entry-&gt;len -= n;
+                <span class="t-kw">break</span>;          <span class="t-cm">/* short write, finish next time */</span>
+            }
+            <span class="t-fn">__atomic_clear</span>(&amp;entry-&gt;flags, __ATOMIC_RELEASE);
+        }
+
+        rb-&gt;tail++;
+        flushed++;
+    }
+
+    rb-&gt;last_flush = <span class="t-fn">now_ms</span>();
+    <span class="t-kw">return</span> flushed;
+}
+
+<span class="t-kw">int</span> <span class="t-fn">ringbuf_push</span>(ringbuf_t *rb, <span class="t-kw">const</span> <span class="t-kw">void</span> *data, <span class="t-kw">size_t</span> len)
+{
+    <span class="t-kw">uint64_t</span> head = <span class="t-fn">__atomic_load_n</span>(&amp;rb-&gt;head, __ATOMIC_ACQUIRE);
+    entry_t *entry = &amp;rb-&gt;entries[head &amp; rb-&gt;mask];
+
+    <span class="t-kw">if</span> (head - rb-&gt;tail &gt;= rb-&gt;capacity)
+        <span class="t-kw">return</span> -<span class="t-typ">ENOSPC</span>;         <span class="t-cm">/* consumer is too slow */</span>
+
+    <span class="t-kw">if</span> (len &gt; <span class="t-kw">sizeof</span>(entry-&gt;data))
+        <span class="t-kw">return</span> -E2BIG;
+
+    <span class="t-fn">memcpy</span>(entry-&gt;data, data, len);
+    entry-&gt;len = len;
+    entry-&gt;seq = head;
+    <span class="t-fn">__atomic_store_n</span>(&amp;entry-&gt;flags, <span class="t-typ">FLAG_DIRTY</span>, __ATOMIC_RELAXED);
+    <span class="t-fn">__atomic_store_n</span>(&amp;rb-&gt;head, head + <span class="t-num">1</span>, __ATOMIC_RELEASE);
+    <span class="t-kw">return</span> <span class="t-num">0</span>;
+}
+
+
+</pre>

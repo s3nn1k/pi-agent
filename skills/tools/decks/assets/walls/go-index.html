@@ -1,0 +1,90 @@
+<pre class="wall" data-wall="go-index" aria-hidden="true">
+        postings, ok := idx.postings[term]
+        <span class="t-kw">if</span> !ok {
+                <span class="t-kw">return</span> <span class="t-typ">NewEmptyIterator</span>(), nil
+        }
+
+        <span class="t-kw">var</span> matched []roaring.<span class="t-typ">Bitmap</span>
+        <span class="t-kw">for</span> _, field := <span class="t-kw">range</span> fields {
+                b, ok := idx.fieldPostings[field][term]
+                <span class="t-kw">if</span> !ok {
+                        <span class="t-kw">return</span> <span class="t-typ">NewEmptyIterator</span>(), nil
+                }
+                matched = <span class="t-fn">append</span>(matched, b)
+        }
+
+        candidates := roaring.<span class="t-typ">And</span>(matched...)
+        <span class="t-kw">if</span> candidates.<span class="t-typ">IsEmpty</span>() {
+                <span class="t-kw">return</span> <span class="t-typ">NewEmptyIterator</span>(), nil
+        }
+
+        scored := <span class="t-fn">make</span>([]<span class="t-typ">ScoredDoc</span>, <span class="t-num">0</span>, candidates.<span class="t-typ">GetCardinality</span>())
+        it := candidates.<span class="t-typ">Iterator</span>()
+        <span class="t-kw">for</span> it.<span class="t-typ">HasNext</span>() {
+                id := it.<span class="t-typ">Next</span>()
+                df := <span class="t-fn">float64</span>(idx.docFreq[term])
+                idf := math.<span class="t-typ">Log</span>(<span class="t-num">1</span> + <span class="t-fn">float64</span>(idx.totalDocs)/df)
+                tf := <span class="t-fn">float64</span>(idx.termFreq[id][term])
+                norm := <span class="t-num">1</span> / math.<span class="t-typ">Sqrt</span>(<span class="t-fn">float64</span>(idx.docLen[id]))
+                scored = <span class="t-fn">append</span>(scored, <span class="t-typ">ScoredDoc</span>{<span class="t-typ">ID</span>: id, <span class="t-typ">Score</span>: idf * tf * norm})
+        }
+
+        sort.<span class="t-typ">Slice</span>(scored, <span class="t-kw">func</span>(i, j int) bool { <span class="t-kw">return</span> scored[i].<span class="t-typ">Score</span> &gt; scored[j].<span class="t-typ">Score</span> })
+        <span class="t-kw">if</span> <span class="t-fn">len</span>(scored) &gt; limit {
+                scored = scored[:limit]
+        }
+        <span class="t-kw">return</span> <span class="t-typ">NewSliceIterator</span>(scored), nil
+}
+
+<span class="t-cm">// And intersects iterators by ascending id: each one is already</span>
+<span class="t-cm">// sorted, so a merge without buffering is enough.</span>
+<span class="t-kw">func</span> <span class="t-typ">And</span>(iters ...<span class="t-typ">Iterator</span>) <span class="t-typ">Iterator</span> {
+        <span class="t-kw">return</span> &amp;andIterator{iters: iters, cur: <span class="t-fn">make</span>([]uint32, <span class="t-fn">len</span>(iters))}
+}
+
+
+        postings, ok := idx.postings[term]
+        <span class="t-kw">if</span> !ok {
+                <span class="t-kw">return</span> <span class="t-typ">NewEmptyIterator</span>(), nil
+        }
+
+        <span class="t-kw">var</span> matched []roaring.<span class="t-typ">Bitmap</span>
+        <span class="t-kw">for</span> _, field := <span class="t-kw">range</span> fields {
+                b, ok := idx.fieldPostings[field][term]
+                <span class="t-kw">if</span> !ok {
+                        <span class="t-kw">return</span> <span class="t-typ">NewEmptyIterator</span>(), nil
+                }
+                matched = <span class="t-fn">append</span>(matched, b)
+        }
+
+        candidates := roaring.<span class="t-typ">And</span>(matched...)
+        <span class="t-kw">if</span> candidates.<span class="t-typ">IsEmpty</span>() {
+                <span class="t-kw">return</span> <span class="t-typ">NewEmptyIterator</span>(), nil
+        }
+
+        scored := <span class="t-fn">make</span>([]<span class="t-typ">ScoredDoc</span>, <span class="t-num">0</span>, candidates.<span class="t-typ">GetCardinality</span>())
+        it := candidates.<span class="t-typ">Iterator</span>()
+        <span class="t-kw">for</span> it.<span class="t-typ">HasNext</span>() {
+                id := it.<span class="t-typ">Next</span>()
+                df := <span class="t-fn">float64</span>(idx.docFreq[term])
+                idf := math.<span class="t-typ">Log</span>(<span class="t-num">1</span> + <span class="t-fn">float64</span>(idx.totalDocs)/df)
+                tf := <span class="t-fn">float64</span>(idx.termFreq[id][term])
+                norm := <span class="t-num">1</span> / math.<span class="t-typ">Sqrt</span>(<span class="t-fn">float64</span>(idx.docLen[id]))
+                scored = <span class="t-fn">append</span>(scored, <span class="t-typ">ScoredDoc</span>{<span class="t-typ">ID</span>: id, <span class="t-typ">Score</span>: idf * tf * norm})
+        }
+
+        sort.<span class="t-typ">Slice</span>(scored, <span class="t-kw">func</span>(i, j int) bool { <span class="t-kw">return</span> scored[i].<span class="t-typ">Score</span> &gt; scored[j].<span class="t-typ">Score</span> })
+        <span class="t-kw">if</span> <span class="t-fn">len</span>(scored) &gt; limit {
+                scored = scored[:limit]
+        }
+        <span class="t-kw">return</span> <span class="t-typ">NewSliceIterator</span>(scored), nil
+}
+
+<span class="t-cm">// And intersects iterators by ascending id: each one is already</span>
+<span class="t-cm">// sorted, so a merge without buffering is enough.</span>
+<span class="t-kw">func</span> <span class="t-typ">And</span>(iters ...<span class="t-typ">Iterator</span>) <span class="t-typ">Iterator</span> {
+        <span class="t-kw">return</span> &amp;andIterator{iters: iters, cur: <span class="t-fn">make</span>([]uint32, <span class="t-fn">len</span>(iters))}
+}
+
+
+</pre>

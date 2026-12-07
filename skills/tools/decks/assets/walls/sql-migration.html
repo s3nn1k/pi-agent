@@ -1,0 +1,68 @@
+<pre class="wall" data-wall="sql-migration" aria-hidden="true">
+<span class="t-kw">CREATE</span> <span class="t-kw">TABLE</span> events (
+    id          <span class="t-kw">BIGINT</span> <span class="t-kw">GENERATED</span> <span class="t-kw">ALWAYS</span> <span class="t-kw">AS</span> <span class="t-kw">IDENTITY</span> <span class="t-kw">PRIMARY</span> <span class="t-kw">KEY</span>,
+    ts          <span class="t-kw">TIMESTAMPTZ</span> <span class="t-kw">NOT</span> <span class="t-kw">NULL</span>,
+    type        <span class="t-kw">TEXT</span>        <span class="t-kw">NOT</span> <span class="t-kw">NULL</span>,
+    payload     <span class="t-kw">JSONB</span>       <span class="t-kw">NOT</span> <span class="t-kw">NULL</span> <span class="t-kw">DEFAULT</span> <span class="t-str">'{}'</span>::jsonb,
+    duration_ms <span class="t-kw">INTEGER</span>,
+    <span class="t-kw">CHECK</span> ((duration_ms <span class="t-kw">IS</span> <span class="t-kw">NULL</span> <span class="t-kw">OR</span> duration_ms &gt;= <span class="t-num">0</span>))
+) <span class="t-kw">PARTITION</span> <span class="t-kw">BY</span> <span class="t-kw">RANGE</span> (ts);
+
+<span class="t-kw">CREATE</span> <span class="t-kw">TABLE</span> events_2026_12 <span class="t-kw">PARTITION</span> <span class="t-kw">OF</span> events
+    <span class="t-kw">FOR</span> <span class="t-kw">VALUES</span> <span class="t-kw">FROM</span> (<span class="t-str">'2026-12-01'</span>) <span class="t-kw">TO</span> (<span class="t-str">'2027-01-01'</span>);
+
+<span class="t-kw">CREATE</span> <span class="t-kw">INDEX</span> events_type_idx <span class="t-kw">ON</span> events (type);
+<span class="t-kw">CREATE</span> <span class="t-kw">INDEX</span> events_payload_idx <span class="t-kw">ON</span> events <span class="t-kw">USING</span> <span class="t-kw">GIN</span> (payload);
+
+<span class="t-kw">SELECT</span> n_live_tup, n_dead_tup, last_vacuum, last_autovacuum
+<span class="t-kw">FROM</span> pg_stat_user_tables
+<span class="t-kw">WHERE</span> relname <span class="t-kw">LIKE</span> <span class="t-str">'events_%'</span>
+<span class="t-kw">ORDER</span> <span class="t-kw">BY</span> relname;
+
+<span class="t-cm">-- moving to partitions with zero downtime:</span>
+<span class="t-cm">-- 1. create the partitioned table events_new</span>
+<span class="t-cm">-- 2. duplicate writes into old and new with a trigger</span>
+<span class="t-cm">-- 3. copy history in batches, compare count(*) per day</span>
+<span class="t-cm">-- 4. switch reads, drop the trigger, rename</span>
+<span class="t-kw">BEGIN</span>;
+<span class="t-kw">ALTER</span> <span class="t-kw">TABLE</span> events <span class="t-kw">RENAME</span> <span class="t-kw">TO</span> events_old;
+<span class="t-kw">ALTER</span> <span class="t-kw">TABLE</span> events_new <span class="t-kw">RENAME</span> <span class="t-kw">TO</span> events;
+<span class="t-kw">COMMIT</span>;
+
+<span class="t-cm">-- Rollback: rename back, restore the write trigger.</span>
+
+
+<span class="t-kw">CREATE</span> <span class="t-kw">TABLE</span> events (
+    id          <span class="t-kw">BIGINT</span> <span class="t-kw">GENERATED</span> <span class="t-kw">ALWAYS</span> <span class="t-kw">AS</span> <span class="t-kw">IDENTITY</span> <span class="t-kw">PRIMARY</span> <span class="t-kw">KEY</span>,
+    ts          <span class="t-kw">TIMESTAMPTZ</span> <span class="t-kw">NOT</span> <span class="t-kw">NULL</span>,
+    type        <span class="t-kw">TEXT</span>        <span class="t-kw">NOT</span> <span class="t-kw">NULL</span>,
+    payload     <span class="t-kw">JSONB</span>       <span class="t-kw">NOT</span> <span class="t-kw">NULL</span> <span class="t-kw">DEFAULT</span> <span class="t-str">'{}'</span>::jsonb,
+    duration_ms <span class="t-kw">INTEGER</span>,
+    <span class="t-kw">CHECK</span> ((duration_ms <span class="t-kw">IS</span> <span class="t-kw">NULL</span> <span class="t-kw">OR</span> duration_ms &gt;= <span class="t-num">0</span>))
+) <span class="t-kw">PARTITION</span> <span class="t-kw">BY</span> <span class="t-kw">RANGE</span> (ts);
+
+<span class="t-kw">CREATE</span> <span class="t-kw">TABLE</span> events_2026_12 <span class="t-kw">PARTITION</span> <span class="t-kw">OF</span> events
+    <span class="t-kw">FOR</span> <span class="t-kw">VALUES</span> <span class="t-kw">FROM</span> (<span class="t-str">'2026-12-01'</span>) <span class="t-kw">TO</span> (<span class="t-str">'2027-01-01'</span>);
+
+<span class="t-kw">CREATE</span> <span class="t-kw">INDEX</span> events_type_idx <span class="t-kw">ON</span> events (type);
+<span class="t-kw">CREATE</span> <span class="t-kw">INDEX</span> events_payload_idx <span class="t-kw">ON</span> events <span class="t-kw">USING</span> <span class="t-kw">GIN</span> (payload);
+
+<span class="t-kw">SELECT</span> n_live_tup, n_dead_tup, last_vacuum, last_autovacuum
+<span class="t-kw">FROM</span> pg_stat_user_tables
+<span class="t-kw">WHERE</span> relname <span class="t-kw">LIKE</span> <span class="t-str">'events_%'</span>
+<span class="t-kw">ORDER</span> <span class="t-kw">BY</span> relname;
+
+<span class="t-cm">-- moving to partitions with zero downtime:</span>
+<span class="t-cm">-- 1. create the partitioned table events_new</span>
+<span class="t-cm">-- 2. duplicate writes into old and new with a trigger</span>
+<span class="t-cm">-- 3. copy history in batches, compare count(*) per day</span>
+<span class="t-cm">-- 4. switch reads, drop the trigger, rename</span>
+<span class="t-kw">BEGIN</span>;
+<span class="t-kw">ALTER</span> <span class="t-kw">TABLE</span> events <span class="t-kw">RENAME</span> <span class="t-kw">TO</span> events_old;
+<span class="t-kw">ALTER</span> <span class="t-kw">TABLE</span> events_new <span class="t-kw">RENAME</span> <span class="t-kw">TO</span> events;
+<span class="t-kw">COMMIT</span>;
+
+<span class="t-cm">-- Rollback: rename back, restore the write trigger.</span>
+
+
+</pre>

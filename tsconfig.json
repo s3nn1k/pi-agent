@@ -11,5 +11,9 @@
     "noUnusedParameters": true,
     "types": ["node"]
   },
-  "include": ["extensions/**/*.ts", "skills/web-research/scripts/**/*.ts"]
+  "include": [
+    "extensions/**/*.ts",
+    "skills/tools/web-research/scripts/**/*.ts",
+    "skills/tools/decks/scripts/**/*.ts"
+  ]
 }

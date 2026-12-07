@@ -1,0 +1,100 @@
+<pre class="wall" data-wall="asm-syscall" aria-hidden="true">
+<span class="t-cm"># write(2) in a loop: rdi = fd, rsi = buf, rdx = len</span>
+<span class="t-cm"># returns the number of bytes written or -errno</span>
+<span class="t-kw">    .globl</span> write_all
+<span class="t-kw">    .type</span>  write_all, @function
+write_all:
+<span class="t-kw">    push</span>    <span class="t-typ">%rbp</span>
+<span class="t-kw">    mov</span>     <span class="t-typ">%rsp</span>, <span class="t-typ">%rbp</span>
+<span class="t-kw">    push</span>    <span class="t-typ">%rbx</span>
+<span class="t-kw">    push</span>    <span class="t-typ">%r12</span>
+<span class="t-kw">    push</span>    <span class="t-typ">%r13</span>
+<span class="t-kw">    mov</span>     <span class="t-typ">%rdi</span>, <span class="t-typ">%r12</span>          <span class="t-cm"># fd</span>
+<span class="t-kw">    mov</span>     <span class="t-typ">%rsi</span>, <span class="t-typ">%r13</span>          <span class="t-cm"># buf</span>
+<span class="t-kw">    mov</span>     <span class="t-typ">%rdx</span>, <span class="t-typ">%rbx</span>          <span class="t-cm"># left</span>
+
+<span class="t-head">.Lloop:</span>
+<span class="t-kw">    test</span>    <span class="t-typ">%rbx</span>, <span class="t-typ">%rbx</span>
+<span class="t-kw">    jz</span>      .Ldone
+<span class="t-kw">    mov</span>     <span class="t-num">$1</span>, <span class="t-typ">%eax</span>            <span class="t-cm"># SYS_write</span>
+<span class="t-kw">    mov</span>     <span class="t-typ">%r12</span>, <span class="t-typ">%rdi</span>
+<span class="t-kw">    mov</span>     <span class="t-typ">%r13</span>, <span class="t-typ">%rsi</span>
+<span class="t-kw">    mov</span>     <span class="t-typ">%rbx</span>, <span class="t-typ">%rdx</span>
+<span class="t-kw">    syscall</span>
+<span class="t-kw">    cmp</span>     <span class="t-num">$-4</span>, <span class="t-typ">%rax</span>           <span class="t-cm"># EINTR = -4</span>
+<span class="t-kw">    je</span>      .Lloop
+<span class="t-kw">    jl</span>      .Lerror
+<span class="t-kw">    add</span>     <span class="t-typ">%rax</span>, <span class="t-typ">%r13</span>
+<span class="t-kw">    sub</span>     <span class="t-typ">%rax</span>, <span class="t-typ">%rbx</span>
+<span class="t-kw">    jmp</span>     .Lloop
+
+<span class="t-head">.Lerror:</span>
+<span class="t-kw">    neg</span>     <span class="t-typ">%rax</span>
+<span class="t-kw">    jmp</span>     .Lout
+
+<span class="t-head">.Ldone:</span>
+<span class="t-kw">    xor</span>     <span class="t-typ">%eax</span>, <span class="t-typ">%eax</span>
+
+<span class="t-head">.Lout:</span>
+<span class="t-kw">    pop</span>     <span class="t-typ">%r13</span>
+<span class="t-kw">    pop</span>     <span class="t-typ">%r12</span>
+<span class="t-kw">    pop</span>     <span class="t-typ">%rbx</span>
+<span class="t-kw">    pop</span>     <span class="t-typ">%rbp</span>
+<span class="t-kw">    ret</span>
+<span class="t-kw">    .size</span>   write_all, .-write_all
+
+<span class="t-kw">    .section</span> .rodata
+msg_eintr:
+<span class="t-kw">    .string</span> "write: interrupted\n"
+
+
+<span class="t-cm"># write(2) in a loop: rdi = fd, rsi = buf, rdx = len</span>
+<span class="t-cm"># returns the number of bytes written or -errno</span>
+<span class="t-kw">    .globl</span> write_all
+<span class="t-kw">    .type</span>  write_all, @function
+write_all:
+<span class="t-kw">    push</span>    <span class="t-typ">%rbp</span>
+<span class="t-kw">    mov</span>     <span class="t-typ">%rsp</span>, <span class="t-typ">%rbp</span>
+<span class="t-kw">    push</span>    <span class="t-typ">%rbx</span>
+<span class="t-kw">    push</span>    <span class="t-typ">%r12</span>
+<span class="t-kw">    push</span>    <span class="t-typ">%r13</span>
+<span class="t-kw">    mov</span>     <span class="t-typ">%rdi</span>, <span class="t-typ">%r12</span>          <span class="t-cm"># fd</span>
+<span class="t-kw">    mov</span>     <span class="t-typ">%rsi</span>, <span class="t-typ">%r13</span>          <span class="t-cm"># buf</span>
+<span class="t-kw">    mov</span>     <span class="t-typ">%rdx</span>, <span class="t-typ">%rbx</span>          <span class="t-cm"># left</span>
+
+<span class="t-head">.Lloop:</span>
+<span class="t-kw">    test</span>    <span class="t-typ">%rbx</span>, <span class="t-typ">%rbx</span>
+<span class="t-kw">    jz</span>      .Ldone
+<span class="t-kw">    mov</span>     <span class="t-num">$1</span>, <span class="t-typ">%eax</span>            <span class="t-cm"># SYS_write</span>
+<span class="t-kw">    mov</span>     <span class="t-typ">%r12</span>, <span class="t-typ">%rdi</span>
+<span class="t-kw">    mov</span>     <span class="t-typ">%r13</span>, <span class="t-typ">%rsi</span>
+<span class="t-kw">    mov</span>     <span class="t-typ">%rbx</span>, <span class="t-typ">%rdx</span>
+<span class="t-kw">    syscall</span>
+<span class="t-kw">    cmp</span>     <span class="t-num">$-4</span>, <span class="t-typ">%rax</span>           <span class="t-cm"># EINTR = -4</span>
+<span class="t-kw">    je</span>      .Lloop
+<span class="t-kw">    jl</span>      .Lerror
+<span class="t-kw">    add</span>     <span class="t-typ">%rax</span>, <span class="t-typ">%r13</span>
+<span class="t-kw">    sub</span>     <span class="t-typ">%rax</span>, <span class="t-typ">%rbx</span>
+<span class="t-kw">    jmp</span>     .Lloop
+
+<span class="t-head">.Lerror:</span>
+<span class="t-kw">    neg</span>     <span class="t-typ">%rax</span>
+<span class="t-kw">    jmp</span>     .Lout
+
+<span class="t-head">.Ldone:</span>
+<span class="t-kw">    xor</span>     <span class="t-typ">%eax</span>, <span class="t-typ">%eax</span>
+
+<span class="t-head">.Lout:</span>
+<span class="t-kw">    pop</span>     <span class="t-typ">%r13</span>
+<span class="t-kw">    pop</span>     <span class="t-typ">%r12</span>
+<span class="t-kw">    pop</span>     <span class="t-typ">%rbx</span>
+<span class="t-kw">    pop</span>     <span class="t-typ">%rbp</span>
+<span class="t-kw">    ret</span>
+<span class="t-kw">    .size</span>   write_all, .-write_all
+
+<span class="t-kw">    .section</span> .rodata
+msg_eintr:
+<span class="t-kw">    .string</span> "write: interrupted\n"
+
+
+</pre>

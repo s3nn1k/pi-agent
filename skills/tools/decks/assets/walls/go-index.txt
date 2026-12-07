@@ -1,0 +1,42 @@
+        postings, ok := idx.postings[term]
+        if !ok {
+                return NewEmptyIterator(), nil
+        }
+
+        var matched []roaring.Bitmap
+        for _, field := range fields {
+                b, ok := idx.fieldPostings[field][term]
+                if !ok {
+                        return NewEmptyIterator(), nil
+                }
+                matched = append(matched, b)
+        }
+
+        candidates := roaring.And(matched...)
+        if candidates.IsEmpty() {
+                return NewEmptyIterator(), nil
+        }
+
+        scored := make([]ScoredDoc, 0, candidates.GetCardinality())
+        it := candidates.Iterator()
+        for it.HasNext() {
+                id := it.Next()
+                df := float64(idx.docFreq[term])
+                idf := math.Log(1 + float64(idx.totalDocs)/df)
+                tf := float64(idx.termFreq[id][term])
+                norm := 1 / math.Sqrt(float64(idx.docLen[id]))
+                scored = append(scored, ScoredDoc{ID: id, Score: idf * tf * norm})
+        }
+
+        sort.Slice(scored, func(i, j int) bool { return scored[i].Score > scored[j].Score })
+        if len(scored) > limit {
+                scored = scored[:limit]
+        }
+        return NewSliceIterator(scored), nil
+}
+
+// And intersects iterators by ascending id: each one is already
+// sorted, so a merge without buffering is enough.
+func And(iters ...Iterator) Iterator {
+        return &andIterator{iters: iters, cur: make([]uint32, len(iters))}
+}

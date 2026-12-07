@@ -49,7 +49,7 @@ Node >= 23.6 (built-in TS type stripping: `web.ts` запускается нап
 Примеры:
 
 ```bash
-SCRIPTS=~/.pi/agent/skills/web-research/scripts
+SCRIPTS=~/.pi/agent/skills/tools/web-research/scripts
 
 node "$SCRIPTS/web.ts" search "largest llm benchmark 2026" --max 8 --lang en
 node "$SCRIPTS/web.ts" fetch "https://example.com/article" --max-chars 8000

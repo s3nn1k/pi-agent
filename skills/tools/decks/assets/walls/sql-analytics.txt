@@ -1,0 +1,35 @@
+-- events for today grouped by type; without a composite
+-- index the plan falls back to a Seq Scan
+SELECT type, count(*) AS cnt,
+       percentile_cont(0.5) WITHIN GROUP (ORDER BY duration_ms) AS p50,
+       percentile_cont(0.99) WITHIN GROUP (ORDER BY duration_ms) AS p99
+FROM events
+WHERE ts >= date_trunc('day', now())
+  AND ts <  date_trunc('day', now()) + interval '1 day'
+GROUP BY type
+ORDER BY cnt DESC;
+
+-- Seq Scan on events  (cost=0.00..186420.00 rows=48211 width=18)
+--   Filter: ((ts >= date_trunc('day'::text, now())) AND (ts < ...))
+--   Rows Removed by Filter: 3912077
+-- Planning Time: 0.121 ms
+
+CREATE INDEX CONCURRENTLY events_day_type_idx
+    ON events (ts, type)
+    INCLUDE (duration_ms);
+
+ANALYZE events;
+
+-- Index Only Scan using events_day_type_idx
+--   Index Cond: ((ts >= date_trunc('day'::text, now())) AND (ts < ...))
+--   Heap Fetches: 0
+
+WITH per_hour AS (
+    SELECT date_trunc('hour', ts) AS hour, type, count(*) AS cnt
+    FROM events
+    WHERE ts > now() - interval '24 hours'
+    GROUP BY 1, 2
+)
+SELECT hour, type, cnt, cnt - lag(cnt) OVER (PARTITION BY type ORDER BY hour) AS delta
+FROM per_hour
+ORDER BY hour, type;

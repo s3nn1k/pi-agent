@@ -1,0 +1,41 @@
+        chunk = await self.reader.read(64 * 1024)
+        if not chunk:
+            if self.buffer:
+                yield self._parse(self.buffer)
+            return
+
+        self.buffer += chunk
+        while True:
+            line, sep, rest = self.buffer.partition("\n")
+            if not sep:
+                break
+            self.buffer = rest
+            if not line.strip() or line.startswith("#"):
+                continue
+            try:
+                record = self._parse(line)
+            except ParseError as exc:
+                self.metrics.malformed.inc()
+                logger.debug("skip line: %s", exc)
+                continue
+            yield record
+
+    def _parse(self, line: str) -> Record:
+        parts = line.split("\t")
+        if len(parts) != len(self.columns):
+            raise ParseError(f"expected {len(self.columns)} fields, got {len(parts)}")
+        ts = datetime.fromisoformat(parts[0])
+        level = Level(parts[1])
+        attrs = dict(zip(self.columns[2:], parts[2:]))
+        return Record(ts=ts, level=level, attrs=attrs)
+
+    async def run(self) -> Stats:
+        """Reads the stream, aggregates per minute, writes Parquet."""
+        stats = Stats()
+        async for record in self:
+            stats.seen += 1
+            if record.level >= Level.WARNING:
+                stats.warnings += 1
+                self.by_minute[record.ts.replace(second=0)] += 1
+        await self.sink.write(self.by_minute)
+        return stats

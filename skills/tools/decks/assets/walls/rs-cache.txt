@@ -1,0 +1,41 @@
+impl<K, V> LruCache<K, V>
+where
+    K: Hash + Eq + Clone,
+{
+    pub fn get(&mut self, key: &K) -> Option<&V> {
+        let node = self.map.get(key)?;
+        let ptr = NonNull::from(*node);
+        self.touch(ptr);
+        unsafe { Some(&(*ptr.as_ptr()).value) }
+    }
+
+    pub fn insert(&mut self, key: K, value: V) -> Option<V> {
+        match self.map.entry(key) {
+            Entry::Occupied(mut slot) => {
+                let node = NonNull::from(*slot.get());
+                unsafe { std::mem::replace(&mut (*node.as_ptr()).value, value) }
+            }
+            Entry::Vacant(slot) => {
+                let key = slot.key().clone();
+                let node = Box::new(Node { key, value, prev: None, next: None });
+                let ptr = NonNull::from(Box::leak(node));
+                slot.insert(ptr);
+                self.push_front(ptr);
+                self.len += 1;
+                if self.len > self.capacity {
+                    self.evict_last();
+                }
+                None
+            }
+        }
+    }
+
+    fn evict_last(&mut self) -> Option<V> {
+        let last = self.tail?;
+        self.detach(last);
+        let node = unsafe { Box::from_raw(last.as_ptr()) };
+        self.map.remove(&node.key);
+        self.len -= 1;
+        Some(node.value)
+    }
+}

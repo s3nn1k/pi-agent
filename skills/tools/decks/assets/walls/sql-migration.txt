@@ -1,0 +1,31 @@
+CREATE TABLE events (
+    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    ts          TIMESTAMPTZ NOT NULL,
+    type        TEXT        NOT NULL,
+    payload     JSONB       NOT NULL DEFAULT '{}'::jsonb,
+    duration_ms INTEGER,
+    CHECK ((duration_ms IS NULL OR duration_ms >= 0))
+) PARTITION BY RANGE (ts);
+
+CREATE TABLE events_2026_12 PARTITION OF events
+    FOR VALUES FROM ('2026-12-01') TO ('2027-01-01');
+
+CREATE INDEX events_type_idx ON events (type);
+CREATE INDEX events_payload_idx ON events USING GIN (payload);
+
+SELECT n_live_tup, n_dead_tup, last_vacuum, last_autovacuum
+FROM pg_stat_user_tables
+WHERE relname LIKE 'events_%'
+ORDER BY relname;
+
+-- moving to partitions with zero downtime:
+-- 1. create the partitioned table events_new
+-- 2. duplicate writes into old and new with a trigger
+-- 3. copy history in batches, compare count(*) per day
+-- 4. switch reads, drop the trigger, rename
+BEGIN;
+ALTER TABLE events RENAME TO events_old;
+ALTER TABLE events_new RENAME TO events;
+COMMIT;
+
+-- Rollback: rename back, restore the write trigger.

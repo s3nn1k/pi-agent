@@ -1,0 +1,47 @@
+# write(2) in a loop: rdi = fd, rsi = buf, rdx = len
+# returns the number of bytes written or -errno
+    .globl write_all
+    .type  write_all, @function
+write_all:
+    push    %rbp
+    mov     %rsp, %rbp
+    push    %rbx
+    push    %r12
+    push    %r13
+    mov     %rdi, %r12          # fd
+    mov     %rsi, %r13          # buf
+    mov     %rdx, %rbx          # left
+
+.Lloop:
+    test    %rbx, %rbx
+    jz      .Ldone
+    mov     $1, %eax            # SYS_write
+    mov     %r12, %rdi
+    mov     %r13, %rsi
+    mov     %rbx, %rdx
+    syscall
+    cmp     $-4, %rax           # EINTR = -4
+    je      .Lloop
+    jl      .Lerror
+    add     %rax, %r13
+    sub     %rax, %rbx
+    jmp     .Lloop
+
+.Lerror:
+    neg     %rax
+    jmp     .Lout
+
+.Ldone:
+    xor     %eax, %eax
+
+.Lout:
+    pop     %r13
+    pop     %r12
+    pop     %rbx
+    pop     %rbp
+    ret
+    .size   write_all, .-write_all
+
+    .section .rodata
+msg_eintr:
+    .string "write: interrupted\n"

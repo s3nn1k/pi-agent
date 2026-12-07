@@ -1,0 +1,48 @@
+    /* the slot is released only after a successful flush */
+    while (rb->head != rb->tail) {
+        entry = &rb->entries[rb->tail & rb->mask];
+
+        if (entry->seq != rb->tail)
+            break;              /* writer has not finished yet */
+
+        if (entry->flags & FLAG_DIRTY) {
+            n = write(rb->fd, entry->data, entry->len);
+            if (n < 0) {
+                if (errno == EINTR || errno == EAGAIN)
+                    break;
+                return -errno;
+            }
+            if ((size_t)n != entry->len) {
+                memmove(entry->data, entry->data + n, entry->len - n);
+                entry->len -= n;
+                break;          /* short write, finish next time */
+            }
+            __atomic_clear(&entry->flags, __ATOMIC_RELEASE);
+        }
+
+        rb->tail++;
+        flushed++;
+    }
+
+    rb->last_flush = now_ms();
+    return flushed;
+}
+
+int ringbuf_push(ringbuf_t *rb, const void *data, size_t len)
+{
+    uint64_t head = __atomic_load_n(&rb->head, __ATOMIC_ACQUIRE);
+    entry_t *entry = &rb->entries[head & rb->mask];
+
+    if (head - rb->tail >= rb->capacity)
+        return -ENOSPC;         /* consumer is too slow */
+
+    if (len > sizeof(entry->data))
+        return -E2BIG;
+
+    memcpy(entry->data, data, len);
+    entry->len = len;
+    entry->seq = head;
+    __atomic_store_n(&entry->flags, FLAG_DIRTY, __ATOMIC_RELAXED);
+    __atomic_store_n(&rb->head, head + 1, __ATOMIC_RELEASE);
+    return 0;
+}

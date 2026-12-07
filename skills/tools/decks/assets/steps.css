@@ -1,0 +1,62 @@
+.s1,.s2,.s3,.s4,.s5,.s6,.s7,.s8,.s9,.s10,.s11,.s12,.s13,.s14,.s15{opacity:0}
+.g1,.g2,.g3,.g4,.g5,.g6,.g7,.g8,.g9,.g10,.g11,.g12,.g13,.g14,.g15{display:none}
+.slide[data-step="1"] .s1{opacity:1}
+.slide[data-step="1"] .g1{display:inline}
+.slide[data-step="1"] .h1{display:none}
+.slide[data-step="1"] .k1{opacity:.16}
+.slide[data-step="2"] .s1,.slide[data-step="2"] .s2{opacity:1}
+.slide[data-step="2"] .g1,.slide[data-step="2"] .g2{display:inline}
+.slide[data-step="2"] .h1,.slide[data-step="2"] .h2{display:none}
+.slide[data-step="2"] .k2{opacity:.16}
+.slide[data-step="3"] .s1,.slide[data-step="3"] .s2,.slide[data-step="3"] .s3{opacity:1}
+.slide[data-step="3"] .g1,.slide[data-step="3"] .g2,.slide[data-step="3"] .g3{display:inline}
+.slide[data-step="3"] .h1,.slide[data-step="3"] .h2,.slide[data-step="3"] .h3{display:none}
+.slide[data-step="3"] .k3{opacity:.16}
+.slide[data-step="4"] .s1,.slide[data-step="4"] .s2,.slide[data-step="4"] .s3,.slide[data-step="4"] .s4{opacity:1}
+.slide[data-step="4"] .g1,.slide[data-step="4"] .g2,.slide[data-step="4"] .g3,.slide[data-step="4"] .g4{display:inline}
+.slide[data-step="4"] .h1,.slide[data-step="4"] .h2,.slide[data-step="4"] .h3,.slide[data-step="4"] .h4{display:none}
+.slide[data-step="4"] .k4{opacity:.16}
+.slide[data-step="5"] .s1,.slide[data-step="5"] .s2,.slide[data-step="5"] .s3,.slide[data-step="5"] .s4,.slide[data-step="5"] .s5{opacity:1}
+.slide[data-step="5"] .g1,.slide[data-step="5"] .g2,.slide[data-step="5"] .g3,.slide[data-step="5"] .g4,.slide[data-step="5"] .g5{display:inline}
+.slide[data-step="5"] .h1,.slide[data-step="5"] .h2,.slide[data-step="5"] .h3,.slide[data-step="5"] .h4,.slide[data-step="5"] .h5{display:none}
+.slide[data-step="5"] .k5{opacity:.16}
+.slide[data-step="6"] .s1,.slide[data-step="6"] .s2,.slide[data-step="6"] .s3,.slide[data-step="6"] .s4,.slide[data-step="6"] .s5,.slide[data-step="6"] .s6{opacity:1}
+.slide[data-step="6"] .g1,.slide[data-step="6"] .g2,.slide[data-step="6"] .g3,.slide[data-step="6"] .g4,.slide[data-step="6"] .g5,.slide[data-step="6"] .g6{display:inline}
+.slide[data-step="6"] .h1,.slide[data-step="6"] .h2,.slide[data-step="6"] .h3,.slide[data-step="6"] .h4,.slide[data-step="6"] .h5,.slide[data-step="6"] .h6{display:none}
+.slide[data-step="6"] .k6{opacity:.16}
+.slide[data-step="7"] .s1,.slide[data-step="7"] .s2,.slide[data-step="7"] .s3,.slide[data-step="7"] .s4,.slide[data-step="7"] .s5,.slide[data-step="7"] .s6,.slide[data-step="7"] .s7{opacity:1}
+.slide[data-step="7"] .g1,.slide[data-step="7"] .g2,.slide[data-step="7"] .g3,.slide[data-step="7"] .g4,.slide[data-step="7"] .g5,.slide[data-step="7"] .g6,.slide[data-step="7"] .g7{display:inline}
+.slide[data-step="7"] .h1,.slide[data-step="7"] .h2,.slide[data-step="7"] .h3,.slide[data-step="7"] .h4,.slide[data-step="7"] .h5,.slide[data-step="7"] .h6,.slide[data-step="7"] .h7{display:none}
+.slide[data-step="7"] .k7{opacity:.16}
+.slide[data-step="8"] .s1,.slide[data-step="8"] .s2,.slide[data-step="8"] .s3,.slide[data-step="8"] .s4,.slide[data-step="8"] .s5,.slide[data-step="8"] .s6,.slide[data-step="8"] .s7,.slide[data-step="8"] .s8{opacity:1}
+.slide[data-step="8"] .g1,.slide[data-step="8"] .g2,.slide[data-step="8"] .g3,.slide[data-step="8"] .g4,.slide[data-step="8"] .g5,.slide[data-step="8"] .g6,.slide[data-step="8"] .g7,.slide[data-step="8"] .g8{display:inline}
+.slide[data-step="8"] .h1,.slide[data-step="8"] .h2,.slide[data-step="8"] .h3,.slide[data-step="8"] .h4,.slide[data-step="8"] .h5,.slide[data-step="8"] .h6,.slide[data-step="8"] .h7,.slide[data-step="8"] .h8{display:none}
+.slide[data-step="8"] .k8{opacity:.16}
+.slide[data-step="9"] .s1,.slide[data-step="9"] .s2,.slide[data-step="9"] .s3,.slide[data-step="9"] .s4,.slide[data-step="9"] .s5,.slide[data-step="9"] .s6,.slide[data-step="9"] .s7,.slide[data-step="9"] .s8,.slide[data-step="9"] .s9{opacity:1}
+.slide[data-step="9"] .g1,.slide[data-step="9"] .g2,.slide[data-step="9"] .g3,.slide[data-step="9"] .g4,.slide[data-step="9"] .g5,.slide[data-step="9"] .g6,.slide[data-step="9"] .g7,.slide[data-step="9"] .g8,.slide[data-step="9"] .g9{display:inline}
+.slide[data-step="9"] .h1,.slide[data-step="9"] .h2,.slide[data-step="9"] .h3,.slide[data-step="9"] .h4,.slide[data-step="9"] .h5,.slide[data-step="9"] .h6,.slide[data-step="9"] .h7,.slide[data-step="9"] .h8,.slide[data-step="9"] .h9{display:none}
+.slide[data-step="9"] .k9{opacity:.16}
+.slide[data-step="10"] .s1,.slide[data-step="10"] .s2,.slide[data-step="10"] .s3,.slide[data-step="10"] .s4,.slide[data-step="10"] .s5,.slide[data-step="10"] .s6,.slide[data-step="10"] .s7,.slide[data-step="10"] .s8,.slide[data-step="10"] .s9,.slide[data-step="10"] .s10{opacity:1}
+.slide[data-step="10"] .g1,.slide[data-step="10"] .g2,.slide[data-step="10"] .g3,.slide[data-step="10"] .g4,.slide[data-step="10"] .g5,.slide[data-step="10"] .g6,.slide[data-step="10"] .g7,.slide[data-step="10"] .g8,.slide[data-step="10"] .g9,.slide[data-step="10"] .g10{display:inline}
+.slide[data-step="10"] .h1,.slide[data-step="10"] .h2,.slide[data-step="10"] .h3,.slide[data-step="10"] .h4,.slide[data-step="10"] .h5,.slide[data-step="10"] .h6,.slide[data-step="10"] .h7,.slide[data-step="10"] .h8,.slide[data-step="10"] .h9,.slide[data-step="10"] .h10{display:none}
+.slide[data-step="10"] .k10{opacity:.16}
+.slide[data-step="11"] .s1,.slide[data-step="11"] .s2,.slide[data-step="11"] .s3,.slide[data-step="11"] .s4,.slide[data-step="11"] .s5,.slide[data-step="11"] .s6,.slide[data-step="11"] .s7,.slide[data-step="11"] .s8,.slide[data-step="11"] .s9,.slide[data-step="11"] .s10,.slide[data-step="11"] .s11{opacity:1}
+.slide[data-step="11"] .g1,.slide[data-step="11"] .g2,.slide[data-step="11"] .g3,.slide[data-step="11"] .g4,.slide[data-step="11"] .g5,.slide[data-step="11"] .g6,.slide[data-step="11"] .g7,.slide[data-step="11"] .g8,.slide[data-step="11"] .g9,.slide[data-step="11"] .g10,.slide[data-step="11"] .g11{display:inline}
+.slide[data-step="11"] .h1,.slide[data-step="11"] .h2,.slide[data-step="11"] .h3,.slide[data-step="11"] .h4,.slide[data-step="11"] .h5,.slide[data-step="11"] .h6,.slide[data-step="11"] .h7,.slide[data-step="11"] .h8,.slide[data-step="11"] .h9,.slide[data-step="11"] .h10,.slide[data-step="11"] .h11{display:none}
+.slide[data-step="11"] .k11{opacity:.16}
+.slide[data-step="12"] .s1,.slide[data-step="12"] .s2,.slide[data-step="12"] .s3,.slide[data-step="12"] .s4,.slide[data-step="12"] .s5,.slide[data-step="12"] .s6,.slide[data-step="12"] .s7,.slide[data-step="12"] .s8,.slide[data-step="12"] .s9,.slide[data-step="12"] .s10,.slide[data-step="12"] .s11,.slide[data-step="12"] .s12{opacity:1}
+.slide[data-step="12"] .g1,.slide[data-step="12"] .g2,.slide[data-step="12"] .g3,.slide[data-step="12"] .g4,.slide[data-step="12"] .g5,.slide[data-step="12"] .g6,.slide[data-step="12"] .g7,.slide[data-step="12"] .g8,.slide[data-step="12"] .g9,.slide[data-step="12"] .g10,.slide[data-step="12"] .g11,.slide[data-step="12"] .g12{display:inline}
+.slide[data-step="12"] .h1,.slide[data-step="12"] .h2,.slide[data-step="12"] .h3,.slide[data-step="12"] .h4,.slide[data-step="12"] .h5,.slide[data-step="12"] .h6,.slide[data-step="12"] .h7,.slide[data-step="12"] .h8,.slide[data-step="12"] .h9,.slide[data-step="12"] .h10,.slide[data-step="12"] .h11,.slide[data-step="12"] .h12{display:none}
+.slide[data-step="12"] .k12{opacity:.16}
+.slide[data-step="13"] .s1,.slide[data-step="13"] .s2,.slide[data-step="13"] .s3,.slide[data-step="13"] .s4,.slide[data-step="13"] .s5,.slide[data-step="13"] .s6,.slide[data-step="13"] .s7,.slide[data-step="13"] .s8,.slide[data-step="13"] .s9,.slide[data-step="13"] .s10,.slide[data-step="13"] .s11,.slide[data-step="13"] .s12,.slide[data-step="13"] .s13{opacity:1}
+.slide[data-step="13"] .g1,.slide[data-step="13"] .g2,.slide[data-step="13"] .g3,.slide[data-step="13"] .g4,.slide[data-step="13"] .g5,.slide[data-step="13"] .g6,.slide[data-step="13"] .g7,.slide[data-step="13"] .g8,.slide[data-step="13"] .g9,.slide[data-step="13"] .g10,.slide[data-step="13"] .g11,.slide[data-step="13"] .g12,.slide[data-step="13"] .g13{display:inline}
+.slide[data-step="13"] .h1,.slide[data-step="13"] .h2,.slide[data-step="13"] .h3,.slide[data-step="13"] .h4,.slide[data-step="13"] .h5,.slide[data-step="13"] .h6,.slide[data-step="13"] .h7,.slide[data-step="13"] .h8,.slide[data-step="13"] .h9,.slide[data-step="13"] .h10,.slide[data-step="13"] .h11,.slide[data-step="13"] .h12,.slide[data-step="13"] .h13{display:none}
+.slide[data-step="13"] .k13{opacity:.16}
+.slide[data-step="14"] .s1,.slide[data-step="14"] .s2,.slide[data-step="14"] .s3,.slide[data-step="14"] .s4,.slide[data-step="14"] .s5,.slide[data-step="14"] .s6,.slide[data-step="14"] .s7,.slide[data-step="14"] .s8,.slide[data-step="14"] .s9,.slide[data-step="14"] .s10,.slide[data-step="14"] .s11,.slide[data-step="14"] .s12,.slide[data-step="14"] .s13,.slide[data-step="14"] .s14{opacity:1}
+.slide[data-step="14"] .g1,.slide[data-step="14"] .g2,.slide[data-step="14"] .g3,.slide[data-step="14"] .g4,.slide[data-step="14"] .g5,.slide[data-step="14"] .g6,.slide[data-step="14"] .g7,.slide[data-step="14"] .g8,.slide[data-step="14"] .g9,.slide[data-step="14"] .g10,.slide[data-step="14"] .g11,.slide[data-step="14"] .g12,.slide[data-step="14"] .g13,.slide[data-step="14"] .g14{display:inline}
+.slide[data-step="14"] .h1,.slide[data-step="14"] .h2,.slide[data-step="14"] .h3,.slide[data-step="14"] .h4,.slide[data-step="14"] .h5,.slide[data-step="14"] .h6,.slide[data-step="14"] .h7,.slide[data-step="14"] .h8,.slide[data-step="14"] .h9,.slide[data-step="14"] .h10,.slide[data-step="14"] .h11,.slide[data-step="14"] .h12,.slide[data-step="14"] .h13,.slide[data-step="14"] .h14{display:none}
+.slide[data-step="14"] .k14{opacity:.16}
+.slide[data-step="15"] .s1,.slide[data-step="15"] .s2,.slide[data-step="15"] .s3,.slide[data-step="15"] .s4,.slide[data-step="15"] .s5,.slide[data-step="15"] .s6,.slide[data-step="15"] .s7,.slide[data-step="15"] .s8,.slide[data-step="15"] .s9,.slide[data-step="15"] .s10,.slide[data-step="15"] .s11,.slide[data-step="15"] .s12,.slide[data-step="15"] .s13,.slide[data-step="15"] .s14,.slide[data-step="15"] .s15{opacity:1}
+.slide[data-step="15"] .g1,.slide[data-step="15"] .g2,.slide[data-step="15"] .g3,.slide[data-step="15"] .g4,.slide[data-step="15"] .g5,.slide[data-step="15"] .g6,.slide[data-step="15"] .g7,.slide[data-step="15"] .g8,.slide[data-step="15"] .g9,.slide[data-step="15"] .g10,.slide[data-step="15"] .g11,.slide[data-step="15"] .g12,.slide[data-step="15"] .g13,.slide[data-step="15"] .g14,.slide[data-step="15"] .g15{display:inline}
+.slide[data-step="15"] .h1,.slide[data-step="15"] .h2,.slide[data-step="15"] .h3,.slide[data-step="15"] .h4,.slide[data-step="15"] .h5,.slide[data-step="15"] .h6,.slide[data-step="15"] .h7,.slide[data-step="15"] .h8,.slide[data-step="15"] .h9,.slide[data-step="15"] .h10,.slide[data-step="15"] .h11,.slide[data-step="15"] .h12,.slide[data-step="15"] .h13,.slide[data-step="15"] .h14,.slide[data-step="15"] .h15{display:none}
+.slide[data-step="15"] .k15{opacity:.16}

@@ -1,0 +1,66 @@
+<pre class="wall" data-wall="md-readme" aria-hidden="true">
+<span class="t-head">## How it works</span>
+
+The index is built over document fields: title, body, tags. A query
+intersects posting lists per term and scores with tf-idf normalised by
+document length.
+
+<span class="t-head">### Quick start</span>
+
+    make run
+    curl -s localhost:8080/search?q=hello | jq
+
+<span class="t-head">### Index layout</span>
+
+| File     | Contents             | Size    |
+| -------- | -------------------- | ------- |
+| terms    | term -&gt; id           | ~1 MB   |
+| postings | id -&gt; bitmap         | ~4 MB   |
+| doclen   | id -&gt; document length| ~100 KB |
+
+<span class="t-head">### Limitations</span>
+
+<span class="t-kw">- </span>in-memory index, cold start is a full rebuild from PostgreSQL
+<span class="t-kw">- </span>no morphology: exact word forms only
+<span class="t-kw">- </span>refreshed once a minute, not in real time
+
+<span class="t-head">### Next</span>
+
+<span class="t-kw">- </span><span class="t-kw">[ ]</span> incremental updates from the wal
+<span class="t-kw">- </span><span class="t-kw">[ ]</span> prefix fuzzy search
+<span class="t-kw">- </span><span class="t-kw">[ ]</span> tag filters without losing ranking
+
+
+<span class="t-head">## How it works</span>
+
+The index is built over document fields: title, body, tags. A query
+intersects posting lists per term and scores with tf-idf normalised by
+document length.
+
+<span class="t-head">### Quick start</span>
+
+    make run
+    curl -s localhost:8080/search?q=hello | jq
+
+<span class="t-head">### Index layout</span>
+
+| File     | Contents             | Size    |
+| -------- | -------------------- | ------- |
+| terms    | term -&gt; id           | ~1 MB   |
+| postings | id -&gt; bitmap         | ~4 MB   |
+| doclen   | id -&gt; document length| ~100 KB |
+
+<span class="t-head">### Limitations</span>
+
+<span class="t-kw">- </span>in-memory index, cold start is a full rebuild from PostgreSQL
+<span class="t-kw">- </span>no morphology: exact word forms only
+<span class="t-kw">- </span>refreshed once a minute, not in real time
+
+<span class="t-head">### Next</span>
+
+<span class="t-kw">- </span><span class="t-kw">[ ]</span> incremental updates from the wal
+<span class="t-kw">- </span><span class="t-kw">[ ]</span> prefix fuzzy search
+<span class="t-kw">- </span><span class="t-kw">[ ]</span> tag filters without losing ranking
+
+
+</pre>

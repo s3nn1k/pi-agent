@@ -13,6 +13,7 @@ init:
 lint:
 	$(PRETTIER) --write .
 	$(TSC) -p tsconfig.json
+	node skills/tools/decks/scripts/wall.ts --check
 
 test:
 	node --test $$(find extensions -name '*.test.ts' | tr '\n' ' ')

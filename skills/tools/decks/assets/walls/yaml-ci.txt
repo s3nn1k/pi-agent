@@ -1,0 +1,53 @@
+stages:
+  - lint
+  - test
+  - build
+  - deploy
+
+variables:
+  CACHE_DIR: .cache
+  GOFLAGS: -trimpath
+
+lint:
+  stage: lint
+  script:
+    - make fmt
+    - make lint
+  cache:
+    key: lint-$CI_COMMIT_REF_SLUG
+    paths:
+      - .cache
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+test:
+  stage: test
+  needs: [lint]
+  parallel:
+    matrix:
+      - PG_VERSION: ["14", "16"]
+  services:
+    - postgres:$PG_VERSION
+  script:
+    - go test ./... -race -count=1 -coverprofile=cover.out
+    - go tool cover -func cover.out | tail -1
+  artifacts:
+    when: always
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: cover.xml
+  retry:
+    max: 1
+    when: runner_system_failure
+
+deploy:
+  stage: deploy
+  needs: [test]
+  environment:
+    name: production
+  only:
+    - main
+  script:
+    - docker build -t registry.example/app:latest .
+    - kubectl set image deployment/app app=registry.example/app:latest
