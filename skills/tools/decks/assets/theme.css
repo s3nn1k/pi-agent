@@ -35,7 +35,7 @@
   --typ:var(--cyan);
   --fn:var(--blue);
   --mono:"Hack Nerd Font Mono","Hack Nerd Font",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
-  --fs:clamp(14px,1vw,16px);
+  --fs:clamp(14px,1.2vw,24px);
   --fs-s:clamp(12px,.85vw,14px);
   --lh:1.5;
   --row:calc(var(--fs) * var(--lh));
