@@ -1,24 +1,60 @@
 (function(){
   var track = document.getElementById('track');
-  var slides = Array.prototype.slice.call(track.querySelectorAll('.slide'));
   var stepsBar = document.getElementById('stepsBar'), fill = document.getElementById('railFill');
   var prevBtn = document.getElementById('prev'), nextBtn = document.getElementById('next');
   var back5 = document.getElementById('back5'), fwd5 = document.getElementById('fwd5');
   var log = document.getElementById('log'), headTtl = document.getElementById('headTtl');
   var term = document.getElementById('term'), foldBtn = document.getElementById('fold');
+  var slides = prepareSlides(track);
   var current = 0, sub = 0, rt;
+
+  function hash(text){
+    var result = 0;
+    for (var i = 0; i < text.length; i++) result = (result * 31 + text.charCodeAt(i)) | 0;
+    return Math.abs(result);
+  }
+  function lastStep(section){
+    var last = 0;
+    Array.prototype.forEach.call(section.querySelectorAll('[class]'), function(el){
+      (el.className.match(/\b[sk]\d+\b/g) || []).forEach(function(token){
+        last = Math.max(last, Number(token.slice(1)));
+      });
+    });
+    return last;
+  }
+  function placeWall(section, walls, previous){
+    if (!walls.length) return previous;
+    var index = hash(section.dataset.slug || '') % walls.length;
+    if (walls[index].dataset.wall === previous && walls.length > 1) index = (index + 1) % walls.length;
+    var box = document.createElement('div');
+    box.className = 'wallbox';
+    box.appendChild(walls[index].cloneNode(true));
+    section.insertBefore(box, section.firstChild);
+    return walls[index].dataset.wall;
+  }
+  function prepareSlides(root){
+    var template = document.getElementById('walls');
+    var walls = template ? template.content.querySelectorAll('[data-wall]') : [];
+    var previous = null;
+    var sections = Array.prototype.slice.call(root.querySelectorAll('section'));
+    sections.forEach(function(s, i){
+      s.classList.add('slide', 'question');
+      s.dataset.step = '0';
+      s.dataset.steps = String(lastStep(s) + 1);
+      var q = s.querySelector(':scope > h2');
+      if (q) {
+        s.dataset.title = q.textContent.replace(/\s+/g, ' ').trim();
+        q.classList.add('q');
+        q.insertAdjacentHTML('afterbegin', '<span class="n">[' + pad(i + 1) + ']</span> ');
+      }
+      previous = placeWall(s, walls, previous);
+    });
+    return sections;
+  }
 
   function steps(i){ return parseInt(slides[i].dataset.steps || '1', 10); }
   function pad(n){ return (n < 10 ? '0' : '') + n; }
-  slides.forEach(function(s, i){
-    var q = s.querySelector(':scope > .q');
-    if (q && !q.querySelector('.n')) q.insertAdjacentHTML('afterbegin', '<span class="n">[' + pad(i + 1) + ']</span> ');
-  });
 
-  
-  function command(i){ return pad(i + 1) + '-' + slides[i].dataset.slug + '.html'; }
-
-  
   function renderLog(){
     var html = '<li class="root"><span class="path">./deck/</span></li>', i;
     for (i = 0; i < slides.length; i++) html += '<li class="cmd' + (i === current ? ' is-cur' : '') + '"><a class="f" href="#' + pad(i + 1) + '"><span class="n">[' + pad(i + 1) + ']</span><span class="name">' + slides[i].dataset.slug + '</span></a></li>';
@@ -41,7 +77,7 @@
     fwd5.disabled = current === slides.length - 1; back5.disabled = current === 0;
     history.replaceState(null, '', '#' + pad(current + 1) + (sub ? '/' + (sub + 1) : ''));
     renderLog();
-    if (!FREEZE) fitFlow();
+    fitFlow();
   }
   
   function next(){
@@ -75,20 +111,15 @@
     var slide = slides[current], csSlide = getComputedStyle(slide);
     var availW = slide.clientWidth - parseFloat(csSlide.paddingLeft) - parseFloat(csSlide.paddingRight);
     var availH = slide.clientHeight - parseFloat(csSlide.paddingTop) - parseFloat(csSlide.paddingBottom);
-    Array.prototype.forEach.call(slide.querySelectorAll('pre.flow'), function(el){
+    Array.prototype.forEach.call(slide.querySelectorAll('pre:not(.wallbox *)'), function(el){
       el.style.fontSize = '';
-      el.style.lineHeight = '';
       var needW = el.scrollWidth, needH = el.scrollHeight;
       if (!needW || !needH || !availW || !availH) return;
       var scale = Math.min(availW / needW, availH / needH, 1.3) * 0.98;
       if (scale < 0.99 || scale > 1.01) el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * scale).toFixed(2) + 'px';
-      var fs = parseFloat(getComputedStyle(el).fontSize);
-      var lines = el.textContent.split('\n').length;
-      var lineHeight = el.classList.contains('dia') ? fs * 1.5 : Math.max(fs * 1.5, Math.min(fs * 1.6, (availH * 0.65) / lines));
-      if (lineHeight > fs * 1.5 + 0.5) el.style.lineHeight = lineHeight.toFixed(1) + 'px';
     });
   }
-  function refitNow(){ placeQuestions(); fitFlow(); }
+  function refitNow(){ fitFlow(); }
   function refit(){ setTimeout(refitNow, 150); }
   function toggleFold(){
     term.classList.toggle('folded');
@@ -124,23 +155,7 @@
     x0 = null;
   }, {passive:true});
 
-  
-  function placeQuestions(){
-    slides.forEach(function(s){
-      var q = s.querySelector('.q, .htitle');
-      if (!q) return;
-      s.classList.add('measuring');
-      var r = q.getBoundingClientRect(), b = s.getBoundingClientRect();
-      s.style.setProperty('--qdx', ((b.left + b.width / 2) - (r.left + r.width / 2)) + 'px');
-      s.style.setProperty('--qdy', ((b.top + b.height * 0.44) - (r.top + r.height / 2)) + 'px');
-      var pad = parseFloat(getComputedStyle(s).paddingLeft) || 0;
-      var k = Math.max(1, Math.min(1.3, (b.width - pad * 2) / r.width));
-      s.style.setProperty('--qs', k.toFixed(3));
-      s.classList.remove('measuring');
-    });
-  }
-  
-  function afterFonts(){ placeQuestions(); fitFlow(); }
+  function afterFonts(){ fitFlow(); }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(afterFonts); else afterFonts();
   window.addEventListener('resize', function(){ clearTimeout(rt); rt = setTimeout(refit, 150); });
 

@@ -14,6 +14,7 @@ lint:
 	$(PRETTIER) --write .
 	$(TSC) -p tsconfig.json
 	node skills/tools/decks/scripts/wall.ts --check
+	node skills/tools/decks/scripts/steps.ts --check
 
 test:
-	node --test $$(find extensions -name '*.test.ts' | tr '\n' ' ')
+	node --test $$(find extensions skills/tools/decks/scripts -name '*.test.ts' | tr '\n' ' ')

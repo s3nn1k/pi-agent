@@ -121,7 +121,7 @@ export function bakeWall(name: string): string {
   );
 }
 
-export function bakedWallPath(name: string): string {
+function bakedWallPath(name: string): string {
   return join(wallsDir, name + ".html");
 }
 
@@ -150,37 +150,20 @@ function checkBaked(): string[] {
   });
 }
 
-function randomName(seed: number | undefined): string {
-  const names = wallNames();
-  const index =
-    seed === undefined
-      ? Math.floor(Math.random() * names.length)
-      : (seed * 1103515245 + 12345) % names.length;
-  return names[Math.abs(index)];
-}
-
 const scriptPath = fileURLToPath(import.meta.url);
 if (process.argv[1] === scriptPath) main();
 
 function main(): void {
-  const [argument, seedArgument] = process.argv.slice(2);
+  const [argument] = process.argv.slice(2);
   if (argument === "--bake") {
     bake();
   } else if (argument === "--check") {
     const drift = checkBaked();
     process.stdout.write(drift.length ? drift.join("\n") + "\n" : "ok\n");
     process.exit(drift.length ? 1 : 0);
-  } else if (argument === "--random") {
-    process.stdout.write(
-      bakedWall(
-        randomName(
-          seedArgument === undefined ? undefined : Number(seedArgument),
-        ),
-      ),
-    );
   } else if (argument === undefined || argument === "--list") {
     process.stdout.write(wallNames().join("\n") + "\n");
   } else {
-    process.stdout.write(bakedWall(argument));
+    throw new Error("usage: node wall.ts [--bake|--check|--list]");
   }
 }

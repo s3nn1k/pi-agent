@@ -1,6 +1,7 @@
 node_modules/
 npm/
 skills/telegram/scripts/node_modules/
+# hand-minified ассеты деки; гейты - wall.ts --check, steps.ts --check, deck.ts measure
 skills/tools/decks/assets/
 .claude/
 sessions/
