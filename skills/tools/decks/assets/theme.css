@@ -37,10 +37,11 @@
   --mono:"Hack Nerd Font Mono","Hack Nerd Font",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   --fs:clamp(14px,1.2vw,24px);
   --fs-s:clamp(12px,.85vw,14px);
+  --fs-body:clamp(18px,1.7vw,30px);
   --lh:1.5;
   --row:calc(var(--fs) * var(--lh));
   --row-s:calc(var(--fs-s) * var(--lh));
   --side:30ch;
-  --px:2ch;
-  --fs-flow:clamp(16px,1.3vw,20px);
+  --px:calc(var(--fs) * 1.2);
+  --indent:calc(var(--fs) * 2.4);
 }

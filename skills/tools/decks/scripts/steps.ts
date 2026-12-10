@@ -20,7 +20,13 @@ export function renderSteps(): string {
   const lines = [all("s") + "{opacity:0}"];
   for (let step = 1; step <= maxSteps; step++) {
     lines.push(scoped(step, "s") + "{opacity:1}");
-    lines.push('.slide[data-step="' + step + '"] .k' + step + "{opacity:.16}");
+    lines.push(
+      '.slide[data-step="' +
+        step +
+        '"]:has(> .answer.s' +
+        step +
+        ") > :not(.answer):not(.q):not(.wallbox){opacity:.16}",
+    );
   }
   return lines.join("\n") + "\n";
 }

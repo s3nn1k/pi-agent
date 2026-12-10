@@ -197,7 +197,13 @@ const measureInPage = String.raw`
     var slide = document.querySelector('.slide.is-live');
     if (!slide) return ['no live slide'];
     var box = slide.getBoundingClientRect();
-    var bodyFont = parseFloat(getComputedStyle(document.body).fontSize);
+    var probe = document.createElement('span');
+    probe.style.fontSize = 'var(--fs-body)';
+    slide.appendChild(probe);
+    var bodyFont = parseFloat(getComputedStyle(probe).fontSize);
+    probe.remove();
+    var chromeFont = parseFloat(getComputedStyle(document.body).fontSize);
+    if (bodyFont - chromeFont < 3) problems.push('text scale probe off: ' + bodyFont + 'px vs chrome ' + chromeFont + 'px');
     var deckBox = document.getElementById('deck').getBoundingClientRect();
     if (Math.abs(box.left - deckBox.left) > 1 || Math.abs(box.width - deckBox.width) > 1) problems.push('live slide offset: ' + Math.round(box.left) + ' vs deck ' + Math.round(deckBox.left) + ', width ' + Math.round(box.width) + ' vs ' + Math.round(deckBox.width));
     var wall = slide.querySelector('.wall');
@@ -205,7 +211,7 @@ const measureInPage = String.raw`
     else {
       var wallFont = parseFloat(getComputedStyle(wall).fontSize);
       var wallBox = wall.getBoundingClientRect();
-      if (Math.abs(wallFont - bodyFont) > 0.5) problems.push('wall font ' + wallFont + 'px, body ' + bodyFont + 'px');
+      if (Math.abs(wallFont - chromeFont) > 0.5) problems.push('wall font ' + wallFont + 'px, chrome ' + chromeFont + 'px');
       if (Math.abs(wallBox.left - box.left) > 1 || Math.abs(wallBox.width - box.width) > 1)
         problems.push('wall box ' + Math.round(wallBox.width) + 'px, slide ' + Math.round(box.width) + 'px');
     }
@@ -233,18 +239,32 @@ const measureInPage = String.raw`
     var inside = function (r) {
       return r.left >= box.left - 1 && r.right <= box.right + 1 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1;
     };
+    var edge = box.left + parseFloat(getComputedStyle(slide).paddingLeft);
     var visible = [];
     Array.prototype.forEach.call(slide.children, function (el) {
       if (el.matches('.wallbox')) return;
       if (!shown(el)) return;
       var r = el.getBoundingClientRect();
       if (!inside(r)) problems.push(labelOf(el) + ' outside the slide: ' + Math.round(r.left) + ',' + Math.round(r.top) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
+      if (Math.abs(r.left - edge) > 1) problems.push(labelOf(el) + ' not at the reading edge: ' + Math.round(r.left) + ' vs ' + Math.round(edge));
       visible.push({ el: el, r: r });
     });
     Array.prototype.forEach.call(slide.querySelectorAll('pre:not(.wallbox *)'), function (el) {
       var font = parseFloat(getComputedStyle(el).fontSize);
-      if (font < bodyFont - 0.5) problems.push('pre font ' + font + 'px after fit, body ' + bodyFont + 'px');
+      if (font < bodyFont * 0.7 || font > bodyFont * 1.01) problems.push('pre font ' + font + 'px after fit, text ' + bodyFont + 'px');
       if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) problems.push('pre content clipped, fit did not run');
+    });
+    Array.prototype.forEach.call(slide.querySelectorAll('ul.chain'), function (el) {
+      var font = parseFloat(getComputedStyle(el).fontSize);
+      if (font < bodyFont * 0.7 || font > bodyFont * 1.01) problems.push('chain font ' + font + 'px after fit, text ' + bodyFont + 'px');
+      if (el.scrollWidth > el.clientWidth + 1) problems.push('chain wider than the column, fit did not run');
+    });
+    var replica = Array.prototype.filter.call(visible, function (v) { return v.el.matches('.answer'); })[0];
+    visible.forEach(function (v) {
+      if (v === replica) return;
+      var o = opacityOf(v.el);
+      if (replica && o > 0.3) problems.push('not dimmed under the replica: ' + labelOf(v.el));
+      if (!replica && o < 0.95) problems.push('dimmed without the replica: ' + labelOf(v.el));
     });
     if (final) {
       var last = 0;

@@ -16,7 +16,7 @@
   function lastStep(section){
     var last = 0;
     Array.prototype.forEach.call(section.querySelectorAll('[class]'), function(el){
-      (el.className.match(/\b[sk]\d+\b/g) || []).forEach(function(token){
+      (el.className.match(/\bs\d+\b/g) || []).forEach(function(token){
         last = Math.max(last, Number(token.slice(1)));
       });
     });
@@ -111,20 +111,20 @@
     var slide = slides[current], csSlide = getComputedStyle(slide);
     var availW = slide.clientWidth - parseFloat(csSlide.paddingLeft) - parseFloat(csSlide.paddingRight);
     var availH = slide.clientHeight - parseFloat(csSlide.paddingTop) - parseFloat(csSlide.paddingBottom);
-    Array.prototype.forEach.call(slide.querySelectorAll('pre:not(.wallbox *)'), function(el){
+    Array.prototype.forEach.call(slide.querySelectorAll('pre:not(.wallbox *), ul.chain:not(.wallbox *)'), function(el){
       el.style.fontSize = '';
       var needW = el.scrollWidth, needH = el.scrollHeight;
       if (!needW || !needH || !availW || !availH) return;
-      var scale = Math.min(availW / needW, availH / needH, 1.3) * 0.98;
+      var fit = Math.min(availW / needW, availH / needH);
+      var scale = fit < 1 ? fit * 0.98 : 1;
       if (scale < 0.99 || scale > 1.01) el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * scale).toFixed(2) + 'px';
     });
   }
-  function refitNow(){ fitFlow(); }
-  function refit(){ setTimeout(refitNow, 150); }
+  function refit(){ setTimeout(fitFlow, 150); }
   function toggleFold(){
     term.classList.toggle('folded');
     foldBtn.textContent = term.classList.contains('folded') ? '[+]' : '[-]';
-    refitNow();
+    fitFlow();
   }
   foldBtn.addEventListener('click', toggleFold);
 

@@ -94,12 +94,12 @@ test("tags inside pre and a wide pre are reported", () => {
     slide(
       "tests",
       '<pre class="s1">+--<span class="hl">касс</span>--+</pre><pre class="s2">' +
-        "x".repeat(91) +
+        "x".repeat(81) +
         "</pre>",
     ),
   ).join("\n");
   assert.match(problems, /tests: tags inside pre/);
-  assert.match(problems, /tests: pre wider than 90ch: 91/);
+  assert.match(problems, /tests: pre wider than 80ch: 81/);
 });
 
 test("answer before the last step is reported", () => {
@@ -111,6 +111,18 @@ test("answer before the last step is reported", () => {
       ),
     ).join("\n"),
     /cause: answer must be the last step/,
+  );
+});
+
+test("dimming classes are no longer written by the agent", () => {
+  assert.match(
+    check(
+      slide(
+        "dim",
+        '<p class="s1">факт</p><p class="k1">текст</p><p class="answer s2">вывод</p>',
+      ),
+    ).join("\n"),
+    /dim: unknown class k1/,
   );
 });
 
@@ -152,6 +164,12 @@ test("wall markup written by the agent is reported", () => {
     ),
   ).join("\n");
   assert.match(problems, /hand: unknown class wallbox/);
+  assert.match(
+    check(slide("big", '<table class="big"><tr><td>a</td></tr></table>')).join(
+      "\n",
+    ),
+    /big: big only on ul, ol, p/,
+  );
   assert.match(problems, /hand: wall is placed by runtime, data-wall/);
 });
 

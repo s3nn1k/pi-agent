@@ -1,31 +1,31 @@
 .s1,.s2,.s3,.s4,.s5,.s6,.s7,.s8,.s9,.s10,.s11,.s12,.s13,.s14,.s15{opacity:0}
 .slide[data-step="1"] .s1{opacity:1}
-.slide[data-step="1"] .k1{opacity:.16}
+.slide[data-step="1"]:has(> .answer.s1) > :not(.answer):not(.q):not(.wallbox){opacity:.16}
 .slide[data-step="2"] .s1,.slide[data-step="2"] .s2{opacity:1}
-.slide[data-step="2"] .k2{opacity:.16}
+.slide[data-step="2"]:has(> .answer.s2) > :not(.answer):not(.q):not(.wallbox){opacity:.16}
 .slide[data-step="3"] .s1,.slide[data-step="3"] .s2,.slide[data-step="3"] .s3{opacity:1}
-.slide[data-step="3"] .k3{opacity:.16}
+.slide[data-step="3"]:has(> .answer.s3) > :not(.answer):not(.q):not(.wallbox){opacity:.16}
 .slide[data-step="4"] .s1,.slide[data-step="4"] .s2,.slide[data-step="4"] .s3,.slide[data-step="4"] .s4{opacity:1}
-.slide[data-step="4"] .k4{opacity:.16}
+.slide[data-step="4"]:has(> .answer.s4) > :not(.answer):not(.q):not(.wallbox){opacity:.16}
 .slide[data-step="5"] .s1,.slide[data-step="5"] .s2,.slide[data-step="5"] .s3,.slide[data-step="5"] .s4,.slide[data-step="5"] .s5{opacity:1}
-.slide[data-step="5"] .k5{opacity:.16}
+.slide[data-step="5"]:has(> .answer.s5) > :not(.answer):not(.q):not(.wallbox){opacity:.16}
 .slide[data-step="6"] .s1,.slide[data-step="6"] .s2,.slide[data-step="6"] .s3,.slide[data-step="6"] .s4,.slide[data-step="6"] .s5,.slide[data-step="6"] .s6{opacity:1}
-.slide[data-step="6"] .k6{opacity:.16}
+.slide[data-step="6"]:has(> .answer.s6) > :not(.answer):not(.q):not(.wallbox){opacity:.16}
 .slide[data-step="7"] .s1,.slide[data-step="7"] .s2,.slide[data-step="7"] .s3,.slide[data-step="7"] .s4,.slide[data-step="7"] .s5,.slide[data-step="7"] .s6,.slide[data-step="7"] .s7{opacity:1}
-.slide[data-step="7"] .k7{opacity:.16}
+.slide[data-step="7"]:has(> .answer.s7) > :not(.answer):not(.q):not(.wallbox){opacity:.16}
 .slide[data-step="8"] .s1,.slide[data-step="8"] .s2,.slide[data-step="8"] .s3,.slide[data-step="8"] .s4,.slide[data-step="8"] .s5,.slide[data-step="8"] .s6,.slide[data-step="8"] .s7,.slide[data-step="8"] .s8{opacity:1}
-.slide[data-step="8"] .k8{opacity:.16}
+.slide[data-step="8"]:has(> .answer.s8) > :not(.answer):not(.q):not(.wallbox){opacity:.16}
 .slide[data-step="9"] .s1,.slide[data-step="9"] .s2,.slide[data-step="9"] .s3,.slide[data-step="9"] .s4,.slide[data-step="9"] .s5,.slide[data-step="9"] .s6,.slide[data-step="9"] .s7,.slide[data-step="9"] .s8,.slide[data-step="9"] .s9{opacity:1}
-.slide[data-step="9"] .k9{opacity:.16}
+.slide[data-step="9"]:has(> .answer.s9) > :not(.answer):not(.q):not(.wallbox){opacity:.16}
 .slide[data-step="10"] .s1,.slide[data-step="10"] .s2,.slide[data-step="10"] .s3,.slide[data-step="10"] .s4,.slide[data-step="10"] .s5,.slide[data-step="10"] .s6,.slide[data-step="10"] .s7,.slide[data-step="10"] .s8,.slide[data-step="10"] .s9,.slide[data-step="10"] .s10{opacity:1}
-.slide[data-step="10"] .k10{opacity:.16}
+.slide[data-step="10"]:has(> .answer.s10) > :not(.answer):not(.q):not(.wallbox){opacity:.16}
 .slide[data-step="11"] .s1,.slide[data-step="11"] .s2,.slide[data-step="11"] .s3,.slide[data-step="11"] .s4,.slide[data-step="11"] .s5,.slide[data-step="11"] .s6,.slide[data-step="11"] .s7,.slide[data-step="11"] .s8,.slide[data-step="11"] .s9,.slide[data-step="11"] .s10,.slide[data-step="11"] .s11{opacity:1}
-.slide[data-step="11"] .k11{opacity:.16}
+.slide[data-step="11"]:has(> .answer.s11) > :not(.answer):not(.q):not(.wallbox){opacity:.16}
 .slide[data-step="12"] .s1,.slide[data-step="12"] .s2,.slide[data-step="12"] .s3,.slide[data-step="12"] .s4,.slide[data-step="12"] .s5,.slide[data-step="12"] .s6,.slide[data-step="12"] .s7,.slide[data-step="12"] .s8,.slide[data-step="12"] .s9,.slide[data-step="12"] .s10,.slide[data-step="12"] .s11,.slide[data-step="12"] .s12{opacity:1}
-.slide[data-step="12"] .k12{opacity:.16}
+.slide[data-step="12"]:has(> .answer.s12) > :not(.answer):not(.q):not(.wallbox){opacity:.16}
 .slide[data-step="13"] .s1,.slide[data-step="13"] .s2,.slide[data-step="13"] .s3,.slide[data-step="13"] .s4,.slide[data-step="13"] .s5,.slide[data-step="13"] .s6,.slide[data-step="13"] .s7,.slide[data-step="13"] .s8,.slide[data-step="13"] .s9,.slide[data-step="13"] .s10,.slide[data-step="13"] .s11,.slide[data-step="13"] .s12,.slide[data-step="13"] .s13{opacity:1}
-.slide[data-step="13"] .k13{opacity:.16}
+.slide[data-step="13"]:has(> .answer.s13) > :not(.answer):not(.q):not(.wallbox){opacity:.16}
 .slide[data-step="14"] .s1,.slide[data-step="14"] .s2,.slide[data-step="14"] .s3,.slide[data-step="14"] .s4,.slide[data-step="14"] .s5,.slide[data-step="14"] .s6,.slide[data-step="14"] .s7,.slide[data-step="14"] .s8,.slide[data-step="14"] .s9,.slide[data-step="14"] .s10,.slide[data-step="14"] .s11,.slide[data-step="14"] .s12,.slide[data-step="14"] .s13,.slide[data-step="14"] .s14{opacity:1}
-.slide[data-step="14"] .k14{opacity:.16}
+.slide[data-step="14"]:has(> .answer.s14) > :not(.answer):not(.q):not(.wallbox){opacity:.16}
 .slide[data-step="15"] .s1,.slide[data-step="15"] .s2,.slide[data-step="15"] .s3,.slide[data-step="15"] .s4,.slide[data-step="15"] .s5,.slide[data-step="15"] .s6,.slide[data-step="15"] .s7,.slide[data-step="15"] .s8,.slide[data-step="15"] .s9,.slide[data-step="15"] .s10,.slide[data-step="15"] .s11,.slide[data-step="15"] .s12,.slide[data-step="15"] .s13,.slide[data-step="15"] .s14,.slide[data-step="15"] .s15{opacity:1}
-.slide[data-step="15"] .k15{opacity:.16}
+.slide[data-step="15"]:has(> .answer.s15) > :not(.answer):not(.q):not(.wallbox){opacity:.16}

@@ -1,7 +1,7 @@
 *,*::before,*::after{box-sizing:border-box;transition-duration:0s!important;animation-duration:0s!important;transition-delay:0s!important;animation-delay:0s!important}
 html,body{height:100%}
 body{margin:0;background:var(--ground);color:var(--text);font-family:var(--mono);font-size:var(--fs);line-height:var(--lh);-webkit-font-smoothing:antialiased;overflow:hidden}
-h1,h2{font-family:var(--mono);font-weight:700;letter-spacing:0;margin:0;line-height:1.15;text-wrap:balance}
+h1,h2{font-family:var(--mono);font-weight:700;letter-spacing:0;margin:0;line-height:1.15}
 .term{display:grid;grid-template-columns:var(--side) minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100dvh}
 .term.folded{grid-template-columns:5ch minmax(0,1fr)}
 .term.folded .side-title{display:none}
@@ -30,9 +30,9 @@ h1,h2{font-family:var(--mono);font-weight:700;letter-spacing:0;margin:0;line-hei
 .pane-head .ttl{color:var(--text-strong);font-weight:700;overflow:hidden;text-overflow:ellipsis}
 .deck{flex:1;min-height:0;overflow:hidden;position:relative}
 .track{display:flex;height:100%;will-change:transform}
-.slide{flex:0 0 100%;height:100%;min-width:0;padding:calc(var(--row) * 3) var(--px) calc(var(--row) * 3);display:flex;flex-direction:column;justify-content:center;gap:var(--row);position:relative;overflow:hidden}
+.slide{flex:0 0 100%;height:100%;min-width:0;padding:calc(var(--row) * 3) var(--px) calc(var(--row) * 3) calc(var(--px) + var(--indent));display:flex;flex-direction:column;justify-content:center;gap:var(--row);position:relative;overflow:hidden}
 .slide > *{position:relative;z-index:1}
-.slide .q{visibility:hidden;position:absolute;left:var(--px);right:var(--px);top:50%;transform:translateY(-50%);font-size:clamp(28px,3.4vw,52px)}
+.slide .q{visibility:hidden;position:absolute;left:calc(var(--px) + var(--indent));right:var(--px);top:50%;transform:translateY(-50%);font-size:min(calc(var(--fs-body) * 2),56px)}
 .question[data-step="0"] .q{visibility:visible}
 .hud{grid-column:1 / -1;position:absolute;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:center;gap:2ch;height:calc(var(--row-s) * 2);padding:0 var(--px);border-top:1px solid var(--line);background:var(--ground);font-size:var(--fs-s);color:var(--dim)}
 .nav{display:flex;gap:.5ch;margin-right:auto}

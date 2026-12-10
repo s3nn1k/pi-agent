@@ -33,7 +33,7 @@ function sections(): string[] {
   return [slides[0], wideCase, ...slides.slice(1)];
 }
 
-const wideLine = "x".repeat(88);
+const wideLine = "x".repeat(78);
 const wideCase =
   '<section data-slug="wide-case"><h2>Широкий кейс подгоняется кеглем при переходе к слайду</h2><pre class="s1">' +
   [wideLine, wideLine, wideLine].join("\n") +

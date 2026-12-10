@@ -6,7 +6,7 @@ import { maxSteps } from "./steps.ts";
 type Section = { attributes: string; body: string };
 
 const assetsDir = join(dirname(fileURLToPath(import.meta.url)), "..", "assets");
-const stepClassPattern = /^[sk](\d+)$/;
+const stepClassPattern = /^s(\d+)$/;
 const stepTags = new Set([
   "table",
   "td",
@@ -37,7 +37,7 @@ const catalogTags = new Set([
   "blockquote",
   "pre",
 ]);
-const maxPreWidth = 90;
+const maxPreWidth = 80;
 const limits = {
   heading: 70,
   words: 60,
@@ -159,6 +159,8 @@ function checkClasses(
         problems.push(slug + ": unknown class " + token);
       }
     }
+    if (el.classes.includes("big") && !["ul", "ol", "p"].includes(el.tag))
+      problems.push(slug + ": big only on ul, ol, p");
     if (el.classes.includes("answer") && stepOf(el.classes) < lastStep)
       problems.push(slug + ": answer must be the last step");
   }
