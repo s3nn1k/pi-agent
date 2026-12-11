@@ -3,18 +3,22 @@ import { describe, it, type TestContext } from "node:test";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getQuotaEntry, refreshQuotas } from "./cache.ts";
 
-process.env.ZAI_API_KEY = "test-key";
-
-const ZAI_DOMAIN = "api.z.ai";
+const OPENCODE_DOMAIN = "opencode.ai";
 const CODEX_DOMAIN = "chatgpt.com";
 
-const ZAI_USAGE = {
-  data: {
-    level: "max",
-    limits: [
-      { type: "CREDIT_LIMIT", unit: 6, percentage: 10 },
-      { type: "CREDIT_LIMIT", unit: 3, percentage: 20 },
-    ],
+const OPENCODE_USAGE = {
+  usage: {
+    rolling: {
+      status: "ok",
+      percent: 20,
+      resetsAt: "2026-12-11T12:32:35.000Z",
+    },
+    weekly: { status: "ok", percent: 10, resetsAt: "2026-12-14T00:00:00.000Z" },
+    monthly: {
+      status: "ok",
+      percent: 35,
+      resetsAt: "2027-01-11T07:15:46.000Z",
+    },
   },
 };
 
@@ -98,7 +102,7 @@ describe("refreshQuotas", () => {
     const stub = installFetchStub(t);
     const primed = refreshQuotas(ctx, undefined, { maxAgeMs: 0 });
     await nextEventLoopTurn();
-    assert.equal(stub.callsTo(ZAI_DOMAIN), 1);
+    assert.equal(stub.callsTo(OPENCODE_DOMAIN), 1);
     assert.equal(stub.callsTo(CODEX_DOMAIN), 1);
 
     const routed = refreshQuotas(ctx, undefined, { maxAgeMs: 0 });
@@ -107,7 +111,7 @@ describe("refreshQuotas", () => {
       routedSettled = true;
     });
     await nextEventLoopTurn();
-    assert.equal(stub.callsTo(ZAI_DOMAIN), 1);
+    assert.equal(stub.callsTo(OPENCODE_DOMAIN), 1);
     assert.equal(stub.callsTo(CODEX_DOMAIN), 1);
     assert.equal(
       routedSettled,
@@ -116,54 +120,61 @@ describe("refreshQuotas", () => {
     );
 
     stub.resolve(CODEX_DOMAIN, CODEX_USAGE);
-    stub.resolve(ZAI_DOMAIN, ZAI_USAGE);
+    stub.resolve(OPENCODE_DOMAIN, OPENCODE_USAGE);
     await Promise.all([primed, routed]);
-    assert.equal(stub.callsTo(ZAI_DOMAIN), 1);
-    assert.equal(getQuotaEntry("zai")?.error, undefined);
-    assert.equal(windowPercent("zai", "wk"), 10);
-    assert.equal(windowPercent("zai", "5h"), 20);
+    assert.equal(stub.callsTo(OPENCODE_DOMAIN), 1);
+    assert.equal(getQuotaEntry("opencode-go")?.error, undefined);
+    assert.equal(windowPercent("opencode-go", "wk"), 10);
+    assert.equal(windowPercent("opencode-go", "5h"), 20);
+    assert.equal(windowPercent("opencode-go", "mo"), 35);
+    assert.equal(
+      getQuotaEntry("opencode-go")?.snapshot.windows.find(
+        (window) => window.label === "5h",
+      )?.resetAtMs,
+      Date.parse("2026-12-11T12:32:35.000Z"),
+    );
   });
 
   it("отмена сессии: snapshot не перезаписывается, inFlight очищается, повторный refresh возможен", async (t) => {
     const stub = installFetchStub(t);
-    const fetchedAtBefore = getQuotaEntry("zai")?.fetchedAtMs;
+    const fetchedAtBefore = getQuotaEntry("opencode-go")?.fetchedAtMs;
     const session = new AbortController();
     const refresh = refreshQuotas(ctx, session.signal, { maxAgeMs: 0 });
     await nextEventLoopTurn();
-    assert.equal(stub.callsTo(ZAI_DOMAIN), 1);
+    assert.equal(stub.callsTo(OPENCODE_DOMAIN), 1);
 
     session.abort();
     await refresh;
-    assert.equal(getQuotaEntry("zai")?.fetchedAtMs, fetchedAtBefore);
-    assert.equal(getQuotaEntry("zai")?.error, undefined);
+    assert.equal(getQuotaEntry("opencode-go")?.fetchedAtMs, fetchedAtBefore);
+    assert.equal(getQuotaEntry("opencode-go")?.error, undefined);
 
     const retry = refreshQuotas(ctx, undefined, { maxAgeMs: 0 });
     await nextEventLoopTurn();
-    assert.equal(stub.callsTo(ZAI_DOMAIN), 2);
-    stub.resolve(ZAI_DOMAIN, ZAI_USAGE);
+    assert.equal(stub.callsTo(OPENCODE_DOMAIN), 2);
+    stub.resolve(OPENCODE_DOMAIN, OPENCODE_USAGE);
     stub.resolve(CODEX_DOMAIN, CODEX_USAGE);
     await retry;
-    assert.equal(windowPercent("zai", "wk"), 10);
-    assert.equal(windowPercent("zai", "5h"), 20);
+    assert.equal(windowPercent("opencode-go", "wk"), 10);
+    assert.equal(windowPercent("opencode-go", "5h"), 20);
   });
 
   it("отказ загрузки: при keepOnError:false ошибка пишется, inFlight очищается, retry делает новый fetch", async (t) => {
     const stub = installFetchStub(t);
     const failed = refreshQuotas(ctx, undefined, { maxAgeMs: 0 });
     await nextEventLoopTurn();
-    stub.reject(ZAI_DOMAIN, new Error("boom"));
+    stub.reject(OPENCODE_DOMAIN, new Error("boom"));
     stub.resolve(CODEX_DOMAIN, CODEX_USAGE);
     await failed;
-    assert.equal(getQuotaEntry("zai")?.error, "boom");
+    assert.equal(getQuotaEntry("opencode-go")?.error, "boom");
 
     const retry = refreshQuotas(ctx, undefined, { maxAgeMs: 0 });
     await nextEventLoopTurn();
-    assert.equal(stub.callsTo(ZAI_DOMAIN), 2);
-    stub.resolve(ZAI_DOMAIN, ZAI_USAGE);
+    assert.equal(stub.callsTo(OPENCODE_DOMAIN), 2);
+    stub.resolve(OPENCODE_DOMAIN, OPENCODE_USAGE);
     stub.resolve(CODEX_DOMAIN, CODEX_USAGE);
     await retry;
-    assert.equal(getQuotaEntry("zai")?.error, undefined);
-    assert.equal(windowPercent("zai", "wk"), 10);
-    assert.equal(windowPercent("zai", "5h"), 20);
+    assert.equal(getQuotaEntry("opencode-go")?.error, undefined);
+    assert.equal(windowPercent("opencode-go", "wk"), 10);
+    assert.equal(windowPercent("opencode-go", "5h"), 20);
   });
 });

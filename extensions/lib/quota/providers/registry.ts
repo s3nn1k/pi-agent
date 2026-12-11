@@ -1,8 +1,8 @@
 import type { QuotaProvider } from "../types";
+import { opencodeGoProvider } from "./opencode-go.ts";
 import { openaiCodexProvider } from "./openai-codex.ts";
-import { zaiProvider } from "./zai.ts";
 
 export const quotaProviders: QuotaProvider[] = [
-  zaiProvider,
+  opencodeGoProvider,
   openaiCodexProvider,
 ];
