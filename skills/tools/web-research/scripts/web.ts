@@ -14,11 +14,12 @@ import {
   type ResearchSource,
   type SearchResult,
 } from "./lib/common.ts";
+import * as searxng from "./engines/searxng.ts";
 import * as zai from "./engines/zai.ts";
 
 const USAGE = `
 Usage:
-  web search   <query>  [--max N] [--time day|week|month|year] [--lang xx] [--raw]
+  web search   <query>  [--max N] [--time day|week|month|year] [--lang xx] [--engines a,b] [--raw]
   web fetch    <url>    [--max-chars N]
   web research <query>  [--sources M] [--budget-chars N] [--no-browse]
   web zread    <owner/repo> doc <query> [--lang xx] | tree [dir_path] | file <file_path>  [--max-chars N]
@@ -55,7 +56,7 @@ async function searchCmd(
   opts: Opts,
 ): Promise<string | SearchResult[]> {
   if (!query) throw new Error("query required");
-  const results = await zai.searchResults(query, opts);
+  const results = await searxng.searchResults(query, opts);
   return opts.raw ? results : renderResults(results);
 }
 
