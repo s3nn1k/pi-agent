@@ -14,13 +14,15 @@ import {
   type ResearchSource,
   type SearchResult,
 } from "./lib/common.ts";
+import * as camofox from "./engines/camofox.ts";
 import * as searxng from "./engines/searxng.ts";
 import * as zai from "./engines/zai.ts";
 
 const USAGE = `
 Usage:
   web search   <query>  [--max N] [--time day|week|month|year] [--lang xx] [--engines a,b] [--raw]
-  web fetch    <url>    [--max-chars N]
+  web fetch    <url>    [--format readability|text|html|snapshot] [--selector CSS] [--schema JSON]
+                        [--scroll] [--wait ms] [--max-chars N]
   web research <query>  [--sources M] [--budget-chars N] [--no-browse]
   web zread    <owner/repo> doc <query> [--lang xx] | tree [dir_path] | file <file_path>  [--max-chars N]
   web health
@@ -65,7 +67,7 @@ async function fetchCmd(
   opts: Opts,
 ): Promise<FetchResult> {
   if (!url) throw new Error("url required");
-  return zai.doFetch(url, opts);
+  return camofox.doFetch(url, opts);
 }
 
 async function researchCmd(query: string, opts: Opts): Promise<ResearchResult> {

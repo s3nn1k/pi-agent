@@ -1,3 +1,11 @@
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const SCRIPTS_DIR = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  "..",
+);
+
 export type Opts = Record<string, string | boolean | number>;
 
 export type SearchResult = {
@@ -15,6 +23,7 @@ export type FetchResult = {
   browser: string;
   format: string;
   engine?: string;
+  selectorMatched?: number;
 };
 
 export type ResearchSource = {
@@ -74,6 +83,9 @@ export const out = (o: unknown) =>
 
 export const errMsg = (e: unknown): string =>
   e instanceof Error ? e.message : String(e);
+
+export const sleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export const truncate = (t: string, m: number) =>
   !t || t.length <= m ? t || "" : `${t.slice(0, m)}\n\n[…truncated]`;
