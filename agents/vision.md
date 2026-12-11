@@ -5,8 +5,7 @@ description: |
   OCR rus+eng, структура UI-скриншотов, диаграмм, таблиц, кода и ошибок на скрине.
   Vision-модель; файл читает сам (read -> attachment). Read-only, отвечает текстом. НЕ
   для генерации/редактирования изображений и НЕ для не-графических файлов.
-model: router/workhorse:high
-subagentOnlyExtensions: ../extensions/model-router/index.ts
+model: opencode-go/deepseek-v4.1-flash:high
 tools: read, codemode
 inheritSkills: false
 defaultContext: fresh

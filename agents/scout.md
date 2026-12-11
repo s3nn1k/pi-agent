@@ -5,8 +5,7 @@ description: |
   потоки данных), что менялось, риски-наблюдения, открытые вопросы. Факты с файл:строка,
   без советов и правок. По таске - факты из сети (веб-поиск, чтение страниц) с
   URL-источником. Каноны не проверяет - это reviewer.
-model: router/workhorse:high
-subagentOnlyExtensions: ../extensions/model-router/index.ts
+model: opencode-go/deepseek-v4.1-flash:high
 tools: read, bash, codemode
 inheritSkills: false
 skills: web-research

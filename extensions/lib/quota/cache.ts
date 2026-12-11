@@ -22,65 +22,6 @@ export interface RefreshOptions {
 const cache = new Map<string, QuotaCacheEntry>();
 const inFlight = new Map<string, Promise<void>>();
 
-export const BREAKER_MIN_TTL_MS = 90_000;
-export const BREAKER_MAX_TTL_MS = 15 * 60_000;
-
-interface ProviderBreaker {
-  markAtMs: number;
-  untilMs: number;
-}
-
-const breakers = new Map<string, ProviderBreaker>();
-
-export function markProviderBroken(
-  providerId: string,
-  untilMs: number,
-  nowMs: number = Date.now(),
-): void {
-  const effective = Math.min(
-    Math.max(untilMs, nowMs + BREAKER_MIN_TTL_MS),
-    nowMs + BREAKER_MAX_TTL_MS,
-  );
-  const existing = breakers.get(providerId);
-  if (existing && effective <= existing.untilMs) return;
-  breakers.set(providerId, {
-    markAtMs: existing?.markAtMs ?? nowMs,
-    untilMs: effective,
-  });
-}
-
-export function clearProviderBreaker(providerId: string): void {
-  breakers.delete(providerId);
-}
-
-export function isProviderBroken(
-  providerId: string,
-  nowMs: number = Date.now(),
-): boolean {
-  const breaker = breakers.get(providerId);
-  if (!breaker) return false;
-  if (breaker.untilMs <= nowMs) {
-    breakers.delete(providerId);
-    return false;
-  }
-  return true;
-}
-
-function breakerClearableOnFetch(providerId: string): boolean {
-  const breaker = breakers.get(providerId);
-  if (!breaker) return true;
-  return Date.now() - breaker.markAtMs >= BREAKER_MIN_TTL_MS;
-}
-
-function snapshotMetricsHealthy(snapshot: QuotaSnapshot): boolean {
-  const windows = new Map(
-    snapshot.windows.map((w) => [w.label, w.usedPercent]),
-  );
-  const wk = windows.get("wk");
-  const fh = windows.get("5h");
-  return wk !== 100 && fh !== 100;
-}
-
 let activeCache: QuotaProvider[] = [];
 let activeCheckedAt = 0;
 
@@ -127,12 +68,6 @@ async function loadProviderSnapshot(
       ctx,
     );
     cache.set(provider.id, { snapshot, fetchedAtMs: Date.now() });
-    if (
-      breakerClearableOnFetch(provider.id) &&
-      snapshotMetricsHealthy(snapshot)
-    ) {
-      clearProviderBreaker(provider.id);
-    }
   } catch (error) {
     if (sessionSignal?.aborted) return;
     if (options.keepOnError) return;

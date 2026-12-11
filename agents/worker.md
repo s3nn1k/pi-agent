@@ -5,8 +5,7 @@ description: |
   путями файлов в таске. Единственный writer: правит файлы, доводит гейт (форматтер,
   линтер, тесты) до зелёного. Baseline - только по явной рамке таска. Продуктовые и
   архитектурные решения эскалирует, не решает молча; leaf - не делегирует.
-model: router/workhorse:high
-subagentOnlyExtensions: ../extensions/model-router/index.ts
+model: opencode-go/deepseek-v4.1-flash:high
 inheritSkills: false
 defaultContext: fresh
 inheritProjectContext: false

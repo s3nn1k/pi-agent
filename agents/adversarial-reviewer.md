@@ -4,8 +4,7 @@ description: |
   Адверсарий-ревью: попытка сломать изменение (дифф/код) или замысел (тех. проработка) -
   сценарии отказа, гонки, nil/проглоченные ошибки, транзакции, границы, доступ.
   Read-only; НЕ правит код; по умолчанию strict JSON, вердикт APPROVED / CHANGES_REQUESTED.
-model: router/frontier:high
-subagentOnlyExtensions: ../extensions/model-router/index.ts
+model: opencode-go/deepseek-v4.1-flash:high
 tools: read, bash, codemode
 inheritSkills: false
 defaultContext: fresh

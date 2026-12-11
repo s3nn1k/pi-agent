@@ -5,8 +5,7 @@ description: |
   вердикт ok/VIOL/na по ID правил) или дефект-ревью без канона (bug/регрессия/контракт/
   безопасность) по явной рамке таска. Режим и канон - поле canon отчёта; по умолчанию
   strict JSON. НЕ правит код; вердикт APPROVED / CHANGES_REQUESTED / INVALID.
-model: router/workhorse:high
-subagentOnlyExtensions: ../extensions/model-router/index.ts
+model: opencode-go/deepseek-v4.1-flash:high
 tools: read, bash, codemode
 inheritSkills: false
 defaultContext: fresh
