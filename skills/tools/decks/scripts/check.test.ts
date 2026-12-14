@@ -1,16 +1,25 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkDeck } from "./check.ts";
 
 const walls =
   '<template id="walls"><pre class="wall" data-wall="go-index"></pre></template>';
+const pixel = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==",
+  "base64",
+);
 
-function check(body: string, withWalls = true): string[] {
+function check(body: string, files: string[] = [], withWalls = true): string[] {
   const dir = mkdtempSync(join(tmpdir(), "decks-check-"));
   try {
+    for (const file of files) {
+      const target = join(dir, file);
+      mkdirSync(dirname(target), { recursive: true });
+      writeFileSync(target, pixel);
+    }
     const file = join(dir, "deck.html");
     writeFileSync(
       file,
@@ -194,7 +203,160 @@ test("a deck without doctype is reported", () => {
 
 test("missing walls are reported", () => {
   assert.match(
-    check(slide("solo", '<p class="s1">текст</p>'), false).join("\n"),
+    check(slide("solo", '<p class="s1">текст</p>'), [], false).join("\n"),
     /walls are missing/,
+  );
+});
+
+test("an illustration passes", () => {
+  assert.deepEqual(
+    check(
+      slide(
+        "panel",
+        '<figure class="s1"><img src="panel/shot.png" alt="панель с шагами"><figcaption>панель и шаги слайда</figcaption></figure>' +
+          '<p class="answer s2">вывод</p>',
+      ),
+      ["panel/shot.png"],
+    ),
+    [],
+  );
+});
+
+test("a figure without alt or with an empty alt is reported", () => {
+  const problems = check(
+    '<section data-slug="panel"><h2>Заголовок</h2>' +
+      '<figure class="s1"><img src="panel/shot.png"><figcaption>панель</figcaption></figure></section>' +
+      '<section data-slug="empty"><h2>Заголовок</h2>' +
+      '<figure class="s1"><img src="panel/shot.png" alt=" "><figcaption>панель</figcaption></figure></section>',
+    ["panel/shot.png"],
+  ).join("\n");
+  assert.match(problems, /panel: figure img has no alt/);
+  assert.match(problems, /empty: figure img has empty alt/);
+});
+
+test("a figure without a caption or with a long caption is reported", () => {
+  const caption = Array(9).fill("слово").join(" ");
+  const problems = check(
+    '<section data-slug="panel"><h2>Заголовок</h2>' +
+      '<figure class="s1"><img src="panel/shot.png" alt="панель"></figure></section>' +
+      '<section data-slug="long"><h2>Заголовок</h2>' +
+      '<figure class="s1"><img src="panel/shot.png" alt="панель"><figcaption>' +
+      caption +
+      "</figcaption></figure></section>",
+    ["panel/shot.png"],
+  ).join("\n");
+  assert.match(problems, /panel: figure has no figcaption/);
+  assert.match(problems, /long: figcaption longer than 8 words: 9/);
+});
+
+test("two figures on a slide are reported", () => {
+  assert.match(
+    check(
+      slide(
+        "panel",
+        '<figure class="s1"><img src="panel/shot.png" alt="панель"><figcaption>панель</figcaption></figure>' +
+          '<figure class="s2"><img src="panel/shot.png" alt="вторая"><figcaption>вторая</figcaption></figure>',
+      ),
+      ["panel/shot.png"],
+    ).join("\n"),
+    /panel: more than 1 figure per slide: 2/,
+  );
+});
+
+test("a figure nested into another figure is reported", () => {
+  const problems = check(
+    slide(
+      "panel",
+      '<figure class="s1"><img src="panel/shot.png" alt="панель"><figcaption>внешняя</figcaption>' +
+        '<figure class="s2"><img src="panel/shot.png" alt="внутренняя"><figcaption>внутренняя</figcaption></figure></figure>',
+    ),
+    ["panel/shot.png"],
+  ).join("\n");
+  assert.match(problems, /panel: more than 1 figure per slide: 2/);
+  assert.match(problems, /panel: figure inside figure/);
+});
+
+test("a second image inside one figure is reported", () => {
+  assert.match(
+    check(
+      slide(
+        "panel",
+        '<figure class="s1"><img src="panel/shot.png" alt="панель"><img src="panel/gone.png"><figcaption>панель</figcaption></figure>',
+      ),
+      ["panel/shot.png"],
+    ).join("\n"),
+    /panel: figure has more than one img: 2/,
+  );
+});
+
+test("a figure without img or with an img without src is reported", () => {
+  const problems = check(
+    '<section data-slug="noimg"><h2>Заголовок</h2>' +
+      '<figure class="s1"><figcaption>панель</figcaption></figure></section>' +
+      '<section data-slug="nosrc"><h2>Заголовок</h2>' +
+      '<figure class="s1"><img alt="панель"><figcaption>панель</figcaption></figure></section>',
+  ).join("\n");
+  assert.match(problems, /noimg: figure has no img/);
+  assert.match(problems, /nosrc: figure img has no src/);
+});
+
+test("a prefixed attribute is not read as src or alt", () => {
+  const problems = check(
+    '<section data-slug="nosrc"><h2>Заголовок</h2>' +
+      '<figure class="s1"><img data-src="panel/shot.png" alt="панель"><figcaption>панель</figcaption></figure></section>' +
+      '<section data-slug="noalt"><h2>Заголовок</h2>' +
+      '<figure class="s1"><img src="panel/shot.png" data-alt="панель"><figcaption>панель</figcaption></figure></section>',
+    ["panel/shot.png"],
+  ).join("\n");
+  assert.match(problems, /nosrc: figure img has no src/);
+  assert.match(problems, /noalt: figure img has no alt/);
+});
+
+test("a missing, remote or absolute figure src is reported", () => {
+  const image = (src: string): string =>
+    '<figure class="s1"><img src="' +
+    src +
+    '" alt="панель"><figcaption>панель</figcaption></figure>';
+  const problems = check(
+    '<section data-slug="gone"><h2>Заголовок</h2>' +
+      image("panel/none.png") +
+      "</section>" +
+      '<section data-slug="remote"><h2>Заголовок</h2>' +
+      image("https://example.com/shot.png") +
+      "</section>" +
+      '<section data-slug="inline"><h2>Заголовок</h2>' +
+      image("data:image/png;base64,AAAA") +
+      "</section>" +
+      '<section data-slug="absolute"><h2>Заголовок</h2>' +
+      image("/tmp/shot.png") +
+      "</section>",
+    ["panel/shot.png"],
+  ).join("\n");
+  assert.match(problems, /gone: figure src is missing: panel\/none.png/);
+  assert.match(problems, /remote: figure src is a link/);
+  assert.match(problems, /inline: figure src is inline data/);
+  assert.match(problems, /absolute: figure src is absolute/);
+});
+
+test("a step class on the image or the caption is reported", () => {
+  assert.match(
+    check(
+      slide(
+        "panel",
+        '<figure class="s1"><img class="s2" src="panel/shot.png" alt="панель"><figcaption>панель</figcaption></figure>',
+      ),
+      ["panel/shot.png"],
+    ).join("\n"),
+    /panel: step class s2 on <img>/,
+  );
+  assert.match(
+    check(
+      slide(
+        "panel",
+        '<figure class="s1"><img src="panel/shot.png" alt="панель"><figcaption class="s2">панель</figcaption></figure>',
+      ),
+      ["panel/shot.png"],
+    ).join("\n"),
+    /panel: step class s2 on <figcaption>/,
   );
 });

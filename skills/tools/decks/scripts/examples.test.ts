@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -30,7 +31,7 @@ function documented(): string[] {
 
 function sections(): string[] {
   const slides = documented();
-  return [slides[0], wideCase, ...slides.slice(1)];
+  return [slides[0], wideCase, illustrationCase, ...slides.slice(1)];
 }
 
 const wideLine = "x".repeat(78);
@@ -39,14 +40,32 @@ const wideCase =
   [wideLine, wideLine, wideLine].join("\n") +
   '</pre><p class="answer s2">вывод</p></section>';
 
-function deckIn(dir: string): string {
-  const deck = join(dir, "examples.html");
+const illustrationCase =
+  '<section data-slug="illustration-case"><h2>Иллюстрация стоит в столбце чтения</h2>' +
+  '<figure class="s1"><img src="illustration-case/shot.png" alt="снимок панели с шагами">' +
+  "<figcaption>панель и шаги слайда</figcaption></figure>" +
+  '<p class="answer s2">вывод</p></section>';
+
+const pixel = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+function materialize(dir: string, html: string): void {
+  for (const match of html.matchAll(/<img\b[^>]*\bsrc="([^"]*)"/g)) {
+    const target = join(dir, match[1]);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, pixel);
+  }
+}
+
+function deckIn(dir: string, name = "examples.html"): string {
+  const deck = join(dir, name);
+  const slides = sections().join("\n");
+  materialize(dir, slides);
   writeFileSync(
     deck,
-    render(deck).replace(
-      "<!-- SLIDES -->",
-      () => "<!-- SLIDES -->\n" + sections().join("\n"),
-    ),
+    render(deck).replace("<!-- SLIDES -->", () => "<!-- SLIDES -->\n" + slides),
   );
   return deck;
 }
@@ -96,13 +115,7 @@ test("deck.ts build and check work from the command line", () => {
       },
     );
     assert.notEqual(again.status, 0);
-    writeFileSync(
-      deck,
-      render(deck).replace(
-        "<!-- SLIDES -->",
-        () => "<!-- SLIDES -->\n" + sections().join("\n"),
-      ),
-    );
+    deckIn(dir, "cli.html");
     const check = spawnSync(
       process.execPath,
       [join(scripts, "deck.ts"), "check", deck],

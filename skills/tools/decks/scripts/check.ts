@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { maxSteps } from "./steps.ts";
 
@@ -18,6 +18,7 @@ const stepTags = new Set([
   "p",
   "pre",
   "blockquote",
+  "figure",
 ]);
 const runtimeClasses = new Set(["slide", "question", "q", "n", "wallbox"]);
 const catalogTags = new Set([
@@ -36,6 +37,9 @@ const catalogTags = new Set([
   "li",
   "blockquote",
   "pre",
+  "figure",
+  "img",
+  "figcaption",
 ]);
 const maxPreWidth = 80;
 const limits = {
@@ -46,6 +50,8 @@ const limits = {
   columns: 4,
   cellWords: 8,
   steps: 6,
+  figures: 1,
+  captionWords: 8,
 };
 
 function plain(html: string): string {
@@ -100,7 +106,7 @@ function checkLimits(slug: string, body: string): string[] {
 }
 
 function attribute(attributes: string, name: string): string | undefined {
-  return attributes.match(new RegExp(name + '="([^"]*)"'))?.[1];
+  return attributes.match(new RegExp("(?<![-\\w])" + name + '="([^"]*)"'))?.[1];
 }
 
 function catalogClasses(): Set<string> {
@@ -203,10 +209,84 @@ function checkPres(slug: string, body: string): string[] {
   );
 }
 
+function checkSource(
+  slug: string,
+  src: string | undefined,
+  directory: string,
+): string[] {
+  if (!src) return [slug + ": figure img has no src"];
+  if (/^https?:\/\//i.test(src))
+    return [
+      slug + ": figure src is a link, write a file next to the deck: " + src,
+    ];
+  if (/^data:/i.test(src))
+    return [
+      slug +
+        ": figure src is inline data, write a file next to the deck: " +
+        src,
+    ];
+  if (isAbsolute(src))
+    return [
+      slug + ": figure src is absolute, write it relative to the deck: " + src,
+    ];
+  return existsSync(join(directory, src))
+    ? []
+    : [slug + ": figure src is missing: " + src];
+}
+
+function checkFigure(slug: string, inner: string, directory: string): string[] {
+  if (/<figure\b/.test(inner)) return [slug + ": figure inside figure"];
+  const images = [...inner.matchAll(/<img\b([^>]*)>/g)];
+  if (images.length === 0) return [slug + ": figure has no img"];
+  if (images.length > 1)
+    return [slug + ": figure has more than one img: " + images.length];
+  const image = images[0];
+  const alt = attribute(image[1], "alt");
+  const caption = inner.match(/<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/);
+  const problems = [
+    alt === undefined
+      ? slug + ": figure img has no alt"
+      : alt.trim()
+        ? undefined
+        : slug + ": figure img has empty alt",
+    !caption
+      ? slug + ": figure has no figcaption"
+      : words(caption[1]) > limits.captionWords
+        ? slug +
+          ": figcaption longer than " +
+          limits.captionWords +
+          " words: " +
+          words(caption[1])
+        : undefined,
+  ].filter((problem): problem is string => problem !== undefined);
+  return [
+    ...problems,
+    ...checkSource(slug, attribute(image[1], "src"), directory),
+  ];
+}
+
+function checkFigures(slug: string, body: string, directory: string): string[] {
+  const figures = [...body.matchAll(/<figure\b/g)].length;
+  const problems: string[] =
+    figures > limits.figures
+      ? [
+          slug +
+            ": more than " +
+            limits.figures +
+            " figure per slide: " +
+            figures,
+        ]
+      : [];
+  for (const figure of body.matchAll(/<figure\b[^>]*>([\s\S]*?)<\/figure>/g))
+    problems.push(...checkFigure(slug, figure[1], directory));
+  return problems;
+}
+
 function checkSection(
   section: Section,
   index: number,
   catalog: Set<string>,
+  directory: string,
 ): string[] {
   const slug = attribute(section.attributes, "data-slug") ?? "#" + (index + 1);
   const problems: string[] = [];
@@ -239,10 +319,11 @@ function checkSection(
     ...checkPres(slug, section.body),
     ...checkPipes(slug, section.body),
     ...checkLimits(slug, section.body),
+    ...checkFigures(slug, section.body, directory),
   ];
 }
 
-function checkSections(html: string): string[] {
+function checkSections(html: string, directory: string): string[] {
   const sections = [
     ...html.matchAll(/<section\b([^>]*)>([\s\S]*?)<\/section>/g),
   ].map((match): Section => ({ attributes: match[1], body: match[2] }));
@@ -254,7 +335,7 @@ function checkSections(html: string): string[] {
     (slug, index) => slugs.indexOf(slug) !== index,
   );
   const problems = sections.flatMap((section, index) =>
-    checkSection(section, index, catalog),
+    checkSection(section, index, catalog, directory),
   );
   duplicates.forEach((slug) => problems.push("duplicate slug: " + slug));
   return problems;
@@ -276,7 +357,7 @@ export function checkDeck(file: string): string[] {
   return [
     ...standards,
     ...checkTheme(style),
-    ...checkSections(html),
+    ...checkSections(html, dirname(file)),
     ...checkWalls(html),
   ];
 }

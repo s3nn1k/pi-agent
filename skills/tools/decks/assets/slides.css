@@ -16,6 +16,9 @@
 .slide blockquote .dim{display:block}
 .slide .stat{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 2ch;font-size:calc(var(--fs-body) * 1.5);font-weight:700;color:var(--text-strong)}
 .slide .stat .dim{font-size:calc(var(--fs-body) * .85);font-weight:400}
+.slide figure{display:flex;flex-direction:column;gap:calc(var(--fs-body) * .4);margin:0;max-width:100%;max-height:calc(100dvh * .6)}
+.slide img{display:block;max-width:100%;max-height:calc(100dvh * .45);object-fit:contain}
+.slide figcaption{font-size:calc(var(--fs-body) * .85);color:var(--dim)}
 .slide .chain{display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:calc(var(--fs-body) * var(--lh) * 1.5) 2.5ch;padding:0}
 .slide .chain>li{position:relative;display:flex;flex-direction:column;gap:calc(var(--fs-body) * .3);flex:0 0 auto;padding:calc(var(--fs-body) * .4) 1.5ch;border:1px solid var(--line);list-style:none}
 .slide .chain>li::before{content:"->";position:absolute;right:100%;top:50%;transform:translateY(-50%);width:2.5ch;text-align:center;color:var(--gold)}
