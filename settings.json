@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.9.1",
+  "lastChangelogVersion": "1.10.0",
   "theme": "gruvbox-dark-soft",
   "defaultProvider": "opencode-go",
   "defaultModel": "deepseek-v4.1-flash",
