@@ -55,11 +55,14 @@ REST-поверхность (все вызовы с таймаутом 60 с):
     результат - `{title, text}`; пустой текст - fallback на `document.body.innerText`;
   - `text` - `innerText`; `html` - `outerHTML`; `snapshot` - снимок страницы.
 - `--selector CSS` и `--schema JSON` побеждают формат: selector - `querySelectorAll`,
-  тексты узлов через пустую строку плюс счётчик `selectorMatched`; schema - `extract`,
-  ответ печатается JSON. Поле `format` в результате показывает `selector`/`schema`.
+  тексты узлов через пустую строку плюс счётчик `selectorMatched`; schema - сначала
+  `GET tabs/{id}/snapshot` (строит ref-table, результат не используется), затем
+  `POST tabs/{id}/extract`, ответ печатается JSON. Поле `format` в результате показывает
+  `selector`/`schema`.
 - Порядок `fetch`: гейт по запрошенному адресу -> `POST /tabs` -> гейт по `url` из ответа,
   если сервер его вернул -> `--scroll` и гейт по `location.href` -> пауза `--wait`
-  (default 800 мс) -> гейт -> чтение -> `DELETE` в `finally`.
+  (default 800 мс) -> гейт -> чтение (`--schema` - сперва `GET tabs/{id}/snapshot` для
+  ref-table) -> `DELETE` в `finally`.
 - Лимиты: тело ответа до 8 МБ (по `content-length` и по факту), `--max-chars`
   (default 20000) режет текст с маркером усечения, `chars` - полная длина.
 - Жизненный цикл: `SIGINT`/`SIGTERM` закрывают таб перед выходом; провал `DELETE` не
@@ -97,7 +100,7 @@ REST-поверхность (все вызовы с таймаутом 60 с):
 
 ## health
 
-Гейт готовности - пинги `GET SEARXNG_URL/search?format=json&q=health` и
-`GET CAMOFOX_URL/health` с таймаутом 3 с: `ok`, `http-<status>` или `down: <причина>`.
-Исключение не всплывает - объект статусов и exit 0. `camofox_auth` - признак заданного
-ключа. Этим же пингом `init` ждёт готовности после `up -d` и `restart searxng`.
+Гейт готовности - пинги `GET SEARXNG_URL/healthz` и `GET CAMOFOX_URL/health` с таймаутом 3
+с: `ok`, `http-<status>` или `down: <причина>`. Исключение не всплывает - объект статусов
+и exit 0. `camofox_auth` - признак заданного ключа. Этим же пингом `init` ждёт готовности
+после `up -d` и `restart searxng`.

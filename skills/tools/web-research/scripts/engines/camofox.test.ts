@@ -329,6 +329,7 @@ test("doFetch: --selector без text в result - ошибка с разобра
 
 test("doFetch: --schema - POST extract с распарсенной схемой", async () => {
   const { calls, fetchStub } = camofox({
+    "GET /tabs/tab-1/snapshot": () => Response.json({ ok: true }),
     "POST /tabs/tab-1/extract": (call) => {
       assert.deepEqual(call.body, {
         userId: USER_ID,
@@ -780,4 +781,46 @@ test("doFetch: навигация так и не закоммитилась - в
     assert.deepEqual(pauses, [0, 100, 100, 100, 100]);
     assert.equal(deleteCalls(calls).length, 1);
   }
+});
+
+test("doFetch: --schema строит ref-table до extract и закрывает таб", async () => {
+  const { calls, fetchStub } = camofox({
+    "GET /tabs/tab-1/snapshot": () => Response.json({ ok: true }),
+    "POST /tabs/tab-1/extract": () => Response.json({ title: "Hello" }),
+  });
+
+  const result = await doFetch(
+    PUBLIC_URL,
+    { ...FAST, schema: '{"title":"string"}' },
+    fetchStub,
+  );
+
+  assert.equal(result.format, "schema");
+  assert.deepEqual(
+    calls.map((call) => `${call.method} ${new URL(call.url).pathname}`),
+    [
+      "POST /tabs",
+      "GET /tabs/tab-1/snapshot",
+      "POST /tabs/tab-1/extract",
+      "DELETE /tabs/tab-1",
+    ],
+  );
+});
+
+test("doFetch: --schema - провал snapshot для ref-table -> ошибка шага, таб закрыт", async () => {
+  const { calls, fetchStub } = camofox({
+    "GET /tabs/tab-1/snapshot": () => new Response("no tab", { status: 500 }),
+  });
+
+  await assert.rejects(
+    doFetch(PUBLIC_URL, { ...FAST, schema: '{"title":"string"}' }, fetchStub),
+    {
+      message: `Camofox schema: ref table snapshot failed: Camofox GET tabs/tab-1/snapshot?userId=${USER_ID} -> 500: no tab`,
+    },
+  );
+  assert.equal(deleteCalls(calls).length, 1);
+  assert.equal(
+    calls.some((call) => call.url.endsWith("/extract")),
+    false,
+  );
 });

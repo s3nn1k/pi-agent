@@ -8,7 +8,7 @@ import {
 import { SEARXNG_URL } from "./engines/searxng.ts";
 import { health } from "./health.ts";
 
-const SEARXNG_HEALTH = `${SEARXNG_URL}/search?format=json&q=health`;
+const SEARXNG_HEALTH = `${SEARXNG_URL}/healthz`;
 const CAMOFOX_HEALTH = `${CAMOFOX_URL}/health`;
 
 const recorder = (respond: (url: string) => Response) => {
@@ -41,6 +41,16 @@ test("health: оба сервиса 200 -> ok и пинг по своим адр
   );
   for (const call of calls)
     assert.equal(typeof call.init.signal?.aborted, "boolean");
+});
+
+test("health: проба searxng - liveness /healthz без параметров поиска", async () => {
+  const { calls, doFetch } = recorder(() => Response.json({ ok: true }));
+
+  await health(doFetch);
+
+  const probe = new URL(calls[0].url);
+  assert.equal(probe.pathname, "/healthz");
+  assert.equal(probe.search, "");
 });
 
 test("health: не-2xx -> http-<status> по каждому сервису", async () => {

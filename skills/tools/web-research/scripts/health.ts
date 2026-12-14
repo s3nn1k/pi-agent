@@ -10,7 +10,7 @@ const HEALTH_TIMEOUT_MS = 3000;
 
 export async function health(doFetch: HttpFetch = fetch) {
   return {
-    searxng: await ping(`${SEARXNG_URL}/search?format=json&q=health`, doFetch),
+    searxng: await ping(`${SEARXNG_URL}/healthz`, doFetch),
     camofox: await ping(`${CAMOFOX_URL}/health`, doFetch),
     camofox_auth: camofoxAuthorized,
   };

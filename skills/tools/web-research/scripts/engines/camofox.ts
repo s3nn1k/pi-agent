@@ -231,6 +231,13 @@ async function readSchema(
   tabId: string,
   schema: unknown,
 ): Promise<TabContent> {
+  try {
+    await request(doRequest, "GET", `tabs/${tabId}/snapshot?userId=${USER_ID}`);
+  } catch (err) {
+    throw new Error(
+      `Camofox schema: ref table snapshot failed: ${errMsg(err)}`,
+    );
+  }
   const extracted = await request(doRequest, "POST", `tabs/${tabId}/extract`, {
     body: { userId: USER_ID, schema },
   });
