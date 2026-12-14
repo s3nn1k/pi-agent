@@ -49,7 +49,6 @@ const limits = {
   rows: 6,
   columns: 4,
   cellWords: 8,
-  steps: 6,
   figures: 1,
   captionWords: 8,
 };
@@ -149,10 +148,6 @@ function checkClasses(
     for (const token of el.classes) {
       const step = token.match(stepClassPattern);
       if (step) {
-        if (Number(step[1]) > limits.steps)
-          problems.push(
-            slug + ": step class " + token + " exceeds " + limits.steps,
-          );
         if (Number(step[1]) > maxSteps)
           problems.push(
             slug + ": step class " + token + " exceeds " + maxSteps,

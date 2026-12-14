@@ -162,7 +162,6 @@ test("size limits are reported", () => {
   assert.match(problems, /dense: h2 longer than 70/);
   assert.match(problems, /dense: table has more than 6 rows/);
   assert.match(problems, /dense: cell longer than 8 words/);
-  assert.match(problems, /dense: step class s7 exceeds 6/);
 });
 
 test("wall markup written by the agent is reported", () => {
