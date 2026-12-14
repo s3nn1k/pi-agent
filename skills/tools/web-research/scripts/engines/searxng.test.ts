@@ -8,12 +8,27 @@ import {
   searchResults,
   type FetchLike,
 } from "./searxng.ts";
+import type { SearchResult } from "../lib/common.ts";
 
-const jsonResponse = (body: unknown) =>
-  ({ ok: true, json: async () => body }) as unknown as Response;
+const jsonResponse = (body: unknown) => Response.json(body);
 
 const errorResponse = (status: number, body: string) =>
-  ({ ok: false, status, text: async () => body }) as unknown as Response;
+  new Response(body, { status });
+
+const captureStderr = () => {
+  const lines: string[] = [];
+  const original = process.stderr.write.bind(process.stderr);
+  process.stderr.write = ((chunk: unknown) => {
+    lines.push(String(chunk));
+    return true;
+  }) as typeof process.stderr.write;
+  return {
+    lines,
+    restore: () => {
+      process.stderr.write = original;
+    },
+  };
+};
 
 const recorder = (responses: Response[]) => {
   const calls: { url: URL; init: RequestInit }[] = [];
@@ -136,12 +151,23 @@ test("searchResults: 0 результатов без --engines -> повтор �
 });
 
 test("searchResults: заданный --engines отменяет повтор", async () => {
-  const { calls, fetchStub } = recorder([jsonResponse({ results: [] })]);
-  const results = await searchResults("q", { engines: "yep" }, fetchStub);
+  const stderr = captureStderr();
+  let results: SearchResult[] = [];
+  try {
+    const { calls, fetchStub } = recorder([jsonResponse({ results: [] })]);
+    results = await searchResults("q", { engines: "yep" }, fetchStub);
 
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].url.searchParams.get("engines"), "yep");
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url.searchParams.get("engines"), "yep");
+  } finally {
+    stderr.restore();
+  }
+
   assert.deepEqual(results, []);
+  assert.deepEqual(
+    stderr.lines.map((line) => JSON.parse(line)),
+    [{ note: "searxng: no results", engines: 1 }],
+  );
 });
 
 test("searchResults: соцсети отброшены, --max срезает, поля замаплены", async () => {
@@ -200,4 +226,98 @@ test("searchResults: non-ok -> ошибка со статусом и хвост�
     message: `SearXNG 503: ${body.slice(0, 200)}`,
   });
   assert.equal(calls.length, 1);
+});
+
+test("searchResults: --max не положительное целое -> ошибка до запроса", async () => {
+  for (const max of ["-2", "0", "2.5"]) {
+    const { calls, fetchStub } = recorder([jsonResponse({ results: [] })]);
+    await assert.rejects(searchResults("q", { max }, fetchStub), {
+      message: "--max must be a positive integer",
+    });
+    assert.deepEqual(calls, [], max);
+  }
+});
+
+test("searchResults: --max 1e3 - целое 1000, а не parseInt-усечение до 1", async () => {
+  const results12 = Array.from({ length: 12 }, (_, i) =>
+    hit(`https://example.com/${i}`),
+  );
+  const { fetchStub } = recorder([jsonResponse({ results: results12 })]);
+  const results = await searchResults(
+    "q",
+    { max: "1e3", engines: "bing" },
+    fetchStub,
+  );
+
+  assert.equal(results.length, 12);
+});
+
+test("searchResults: честный ноль -> [] и stderr с числом движков", async () => {
+  const stderr = captureStderr();
+  let results: SearchResult[] = [];
+  try {
+    const { calls, fetchStub } = recorder([
+      jsonResponse({ results: [], unresponsive_engines: [] }),
+      jsonResponse({ results: [], unresponsive_engines: [] }),
+    ]);
+    results = await searchResults("q", {}, fetchStub);
+    assert.equal(calls.length, 2);
+  } finally {
+    stderr.restore();
+  }
+
+  assert.deepEqual(results, []);
+  assert.deepEqual(
+    stderr.lines.map((line) => JSON.parse(line)),
+    [
+      {
+        note: "searxng: no results",
+        engines: ENGINE_STABLE.split(",").length,
+      },
+    ],
+  );
+});
+
+test("searchResults: ноль при недоступных движках -> ошибка с их именами", async () => {
+  const { fetchStub } = recorder([
+    jsonResponse({
+      results: [],
+      unresponsive_engines: [
+        ["bing", "timeout"],
+        ["brave", "403"],
+      ],
+    }),
+    jsonResponse({ results: [], unresponsive_engines: [["bing", "timeout"]] }),
+  ]);
+
+  await assert.rejects(searchResults("q", {}, fetchStub), {
+    message: "SearXNG: no results, engines unavailable: bing",
+  });
+});
+
+test("searchResults: ноль при поле error -> ошибка с текстом движка", async () => {
+  const { fetchStub } = recorder([
+    jsonResponse({ results: [], error: "engine quota exceeded" }),
+    jsonResponse({ results: [], error: "engine quota exceeded" }),
+  ]);
+
+  await assert.rejects(searchResults("q", {}, fetchStub), {
+    message: "SearXNG: engine quota exceeded",
+  });
+});
+
+test("searchResults: results не массив -> unexpected payload", async () => {
+  const { fetchStub } = recorder([jsonResponse({ results: "nope" })]);
+
+  await assert.rejects(searchResults("q", {}, fetchStub), {
+    message: 'SearXNG: unexpected payload {"results":"nope"}',
+  });
+});
+
+test("searchResults: тело не JSON -> unexpected payload с сырым телом", async () => {
+  const { fetchStub } = recorder([new Response("<html>502</html>")]);
+
+  await assert.rejects(searchResults("q", {}, fetchStub), {
+    message: "SearXNG: unexpected payload <html>502</html>",
+  });
 });

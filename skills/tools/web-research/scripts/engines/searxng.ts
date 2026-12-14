@@ -7,6 +7,7 @@ import {
 
 const SEARXNG = process.env.SEARXNG_URL || "http://localhost:9388";
 const REQUEST_TIMEOUT_MS = 20000;
+const DEFAULT_MAX_RESULTS = 10;
 
 const DEFAULT_POOL = [
   "bing",
@@ -46,6 +47,27 @@ const ENGINE_SUBSET = Math.max(1, num(process.env.SEARXNG_SUBSET, 3));
 
 export type FetchLike = (url: URL, init: RequestInit) => Promise<Response>;
 
+type SearchResponse = {
+  results: any[];
+  unresponsiveEngines: string[];
+  error?: string;
+};
+
+export function maxResults(opts: Opts): number {
+  if (opts.max === undefined) return DEFAULT_MAX_RESULTS;
+  const value = Number(opts.max);
+  if (!Number.isInteger(value) || value < 1)
+    throw new Error("--max must be a positive integer");
+  return value;
+}
+
+function engineNames(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((entry) => (Array.isArray(entry) ? String(entry[0]) : String(entry)))
+    .filter(Boolean);
+}
+
 export function pickEngines(pool: string[], count: number): string[] {
   const shuffled = [...pool];
   for (let i = shuffled.length - 1; i > 0; i--) {
@@ -70,7 +92,7 @@ function searchUrl(query: string, opts: Opts, engines: string): URL {
   return url;
 }
 
-async function ask(url: URL, doFetch: FetchLike): Promise<any[]> {
+async function ask(url: URL, doFetch: FetchLike): Promise<SearchResponse> {
   const response = await doFetch(url, {
     headers: { Accept: "application/json" },
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
@@ -79,8 +101,22 @@ async function ask(url: URL, doFetch: FetchLike): Promise<any[]> {
     const body = await response.text().catch(() => "");
     throw new Error(`SearXNG ${response.status}: ${body.slice(0, 200)}`);
   }
-  const payload: { results?: any[] } = await response.json();
-  return payload?.results ?? [];
+  const body = await response.text();
+  let payload: any;
+  try {
+    payload = JSON.parse(body);
+  } catch {
+    throw new Error(`SearXNG: unexpected payload ${body.slice(0, 200)}`);
+  }
+  if (!Array.isArray(payload?.results))
+    throw new Error(
+      `SearXNG: unexpected payload ${JSON.stringify(payload).slice(0, 200)}`,
+    );
+  return {
+    results: payload.results,
+    unresponsiveEngines: engineNames(payload.unresponsive_engines),
+    error: payload.error === undefined ? undefined : String(payload.error),
+  };
 }
 
 export function engineQuery(
@@ -97,11 +133,26 @@ export async function searchResults(
   opts: Opts,
   doFetch: FetchLike = fetch,
 ): Promise<SearchResult[]> {
-  let results = await ask(searchUrl(query, opts, engineQuery(opts)), doFetch);
-  if (!opts.engines && results.length === 0) {
-    results = await ask(searchUrl(query, opts, ENGINE_STABLE), doFetch);
+  const max = maxResults(opts);
+  let engines = engineQuery(opts);
+  let response = await ask(searchUrl(query, opts, engines), doFetch);
+  if (!opts.engines && response.results.length === 0) {
+    engines = ENGINE_STABLE;
+    response = await ask(searchUrl(query, opts, engines), doFetch);
   }
-  return results
+  if (response.results.length === 0) {
+    if (response.error !== undefined)
+      throw new Error(`SearXNG: ${response.error}`);
+    if (response.unresponsiveEngines.length > 0)
+      throw new Error(
+        `SearXNG: no results, engines unavailable: ${response.unresponsiveEngines.join(", ")}`,
+      );
+    process.stderr.write(
+      `${JSON.stringify({ note: "searxng: no results", engines: engines.split(",").length })}\n`,
+    );
+    return [];
+  }
+  return response.results
     .map((result): SearchResult => ({
       title: result.title,
       url: result.url,
@@ -109,5 +160,5 @@ export async function searchResults(
       engine: result.engine,
     }))
     .filter((result) => !socialBlocked(result.url))
-    .slice(0, num(opts.max, 10));
+    .slice(0, max);
 }

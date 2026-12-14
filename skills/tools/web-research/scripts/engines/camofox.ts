@@ -18,6 +18,7 @@ const SESSION_KEY = "default";
 export const HTTP_TIMEOUT_MS = 60000;
 const DEFAULT_WAIT_MS = 800;
 const DEFAULT_MAX_CHARS = 20000;
+const MAX_BODY_BYTES = 8 * 1024 * 1024;
 const TEXT_EXPRESSION = 'document.body?.innerText || ""';
 
 export type HttpFetch = (
@@ -91,6 +92,21 @@ function parseSchema(raw: unknown): unknown {
   }
 }
 
+async function readBody(response: Response, path: string): Promise<string> {
+  const declared = Number(response.headers.get("content-length") ?? "");
+  if (declared > MAX_BODY_BYTES)
+    throw new Error(
+      `Camofox ${path}: response body ${declared} bytes exceeds ${MAX_BODY_BYTES}`,
+    );
+  const text = await response.text();
+  const bytes = Buffer.byteLength(text, "utf8");
+  if (bytes > MAX_BODY_BYTES)
+    throw new Error(
+      `Camofox ${path}: response body ${bytes} bytes exceeds ${MAX_BODY_BYTES}`,
+    );
+  return text;
+}
+
 async function request(
   doRequest: HttpFetch,
   method: string,
@@ -109,7 +125,7 @@ async function request(
   };
   if (body) init.body = JSON.stringify(body);
   const response = await doRequest(`${CAMOFOX_URL}/${path}`, init);
-  const text = await response.text();
+  const text = await readBody(response, path);
   if (!response.ok)
     throw new Error(
       `Camofox ${method} ${path} -> ${response.status}: ${text.slice(0, 200)}`,
@@ -121,7 +137,15 @@ async function request(
   }
 }
 
-async function createTab(doRequest: HttpFetch, url: string): Promise<string> {
+type CreatedTab = {
+  tabId: string;
+  url?: string;
+};
+
+async function createTab(
+  doRequest: HttpFetch,
+  url: string,
+): Promise<CreatedTab> {
   const created = await request(doRequest, "POST", "tabs", {
     body: { userId: USER_ID, sessionKey: SESSION_KEY, url },
   });
@@ -129,7 +153,10 @@ async function createTab(doRequest: HttpFetch, url: string): Promise<string> {
     throw new Error(
       `Camofox create-tab failed: ${JSON.stringify(created).slice(0, 200)}`,
     );
-  return created.tabId;
+  return {
+    tabId: created.tabId,
+    url: typeof created.url === "string" ? created.url : undefined,
+  };
 }
 
 async function evaluate(
@@ -147,6 +174,10 @@ async function evaluate(
       `Camofox ${step} evaluate returned unexpected payload: ${JSON.stringify(evaluated).slice(0, 200)}`,
     );
   return evaluated.result;
+}
+
+function currentLocation(doRequest: HttpFetch, tabId: string): Promise<string> {
+  return evaluate(doRequest, tabId, "location", "location.href");
 }
 
 async function readReadability(
@@ -256,6 +287,39 @@ async function readTab(
   }
 }
 
+function reportTabLeak(tabId: string, err: unknown): void {
+  process.stderr.write(
+    `${JSON.stringify({ tab_leak: tabId, error: errMsg(err) })}\n`,
+  );
+}
+
+function closeTabOnSignal(
+  doRequest: HttpFetch,
+  tabId: string,
+  signal: NodeJS.Signals,
+): () => void {
+  const handler = () => {
+    void request(doRequest, "DELETE", `tabs/${tabId}?userId=${USER_ID}`)
+      .catch((err) => reportTabLeak(tabId, err))
+      .finally(() => {
+        process.removeListener(signal, handler);
+        process.kill(process.pid, signal);
+      });
+  };
+  process.once(signal, handler);
+  return () => process.removeListener(signal, handler);
+}
+
+async function blockedReason(url: string): Promise<string | null> {
+  const check = await validateUrlWithDns(url);
+  return check.valid ? null : (check.reason ?? "blocked");
+}
+
+async function assertAllowedNavigation(target: string): Promise<void> {
+  const reason = await blockedReason(target);
+  if (reason) throw new Error(`URL blocked: redirected to ${target}`);
+}
+
 export async function doFetch(
   url: string | undefined,
   opts: Opts = {},
@@ -264,16 +328,24 @@ export async function doFetch(
 ): Promise<FetchResult> {
   if (!url) throw new Error("url required");
   const page = pageRequest(opts);
-  const urlCheck = await validateUrlWithDns(url);
-  if (!urlCheck.valid) throw new Error(`URL blocked: ${urlCheck.reason}`);
+  const reason = await blockedReason(url);
+  if (reason) throw new Error(`URL blocked: ${reason}`);
 
-  const tabId = await createTab(doRequest, url);
+  const created = await createTab(doRequest, url);
+  const tabId = created.tabId;
+  const detachSignals = (["SIGINT", "SIGTERM"] as const).map((signal) =>
+    closeTabOnSignal(doRequest, tabId, signal),
+  );
   try {
-    if (opts.scroll)
+    if (created.url) await assertAllowedNavigation(created.url);
+    if (opts.scroll) {
       await request(doRequest, "POST", `tabs/${tabId}/scroll`, {
         body: { userId: USER_ID, direction: "down" },
       });
+      await assertAllowedNavigation(await currentLocation(doRequest, tabId));
+    }
     await pause(num(opts.wait, DEFAULT_WAIT_MS));
+    await assertAllowedNavigation(await currentLocation(doRequest, tabId));
     const content = await readTab(doRequest, tabId, page);
     const result: FetchResult = {
       url,
@@ -288,8 +360,9 @@ export async function doFetch(
       result.selectorMatched = content.selectorMatched;
     return result;
   } finally {
+    for (const detach of detachSignals) detach();
     await request(doRequest, "DELETE", `tabs/${tabId}?userId=${USER_ID}`).catch(
-      () => {},
+      (err) => reportTabLeak(tabId, err),
     );
   }
 }

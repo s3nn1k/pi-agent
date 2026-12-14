@@ -17,15 +17,30 @@ const CAMOFOX_URL = process.env.CAMOFOX_URL || "http://localhost:9377";
 const USER_ID = process.env.CAMOFOX_USER_ID || "web-bot";
 const DELETE_URL = `${CAMOFOX_URL}/tabs/tab-1?userId=${USER_ID}`;
 
-const camofox = (routes: Record<string, Route> = {}) => {
+const camofox = (
+  routes: Record<string, Route> = {},
+  location: () => string = () => PUBLIC_URL,
+) => {
   const calls: Call[] = [];
+  const locations: string[] = [];
   const fetchStub: HttpFetch = async (input, init) => {
     const url = new URL(String(input));
     const method = String(init.method ?? "GET");
+    const body =
+      typeof init.body === "string" ? JSON.parse(init.body) : undefined;
+    if (
+      method === "POST" &&
+      url.pathname.endsWith("/evaluate") &&
+      body?.expression === "location.href"
+    ) {
+      const actual = location();
+      locations.push(actual);
+      return Response.json({ result: actual });
+    }
     const call: Call = {
       url: url.origin + url.pathname + url.search,
       method,
-      body: typeof init.body === "string" ? JSON.parse(init.body) : undefined,
+      body,
       signal: init.signal ?? null,
     };
     calls.push(call);
@@ -36,7 +51,7 @@ const camofox = (routes: Record<string, Route> = {}) => {
     if (method === "DELETE") return Response.json({ ok: true });
     throw new Error(`unrouted ${method} ${url.pathname}`);
   };
-  return { calls, fetchStub };
+  return { calls, locations, fetchStub };
 };
 
 const readabilityRoute =
@@ -51,6 +66,21 @@ const readabilityRoute =
 
 const deleteCalls = (calls: Call[]) =>
   calls.filter((call) => call.method === "DELETE");
+
+const captureStderr = () => {
+  const lines: string[] = [];
+  const original = process.stderr.write.bind(process.stderr);
+  process.stderr.write = ((chunk: unknown) => {
+    lines.push(String(chunk));
+    return true;
+  }) as typeof process.stderr.write;
+  return {
+    lines,
+    restore: () => {
+      process.stderr.write = original;
+    },
+  };
+};
 
 const pauser = () => {
   const pauses: number[] = [];
@@ -512,27 +542,181 @@ test("doFetch: пауза шву - 800 мс по умолчанию, 0 при --
 
 test("doFetch: пауза идёт после scroll и до evaluate", async () => {
   const events: string[] = [];
-  const { fetchStub } = camofox({
-    "POST /tabs/tab-1/scroll": () => {
-      events.push("scroll");
-      return Response.json({ ok: true });
+  const { fetchStub } = camofox(
+    {
+      "POST /tabs/tab-1/scroll": () => {
+        events.push("scroll");
+        return Response.json({ ok: true });
+      },
+      "POST /tabs/tab-1/evaluate": (call) => {
+        events.push(
+          String(call.body.expression).includes("new Readability(")
+            ? "evaluate:readability"
+            : "evaluate:other",
+        );
+        return Response.json({
+          result: JSON.stringify({ title: "t", text: "b" }),
+        });
+      },
     },
-    "POST /tabs/tab-1/evaluate": (call) => {
-      events.push(
-        String(call.body.expression).includes("new Readability(")
-          ? "evaluate:readability"
-          : "evaluate:other",
-      );
-      return Response.json({
-        result: JSON.stringify({ title: "t", text: "b" }),
-      });
+    () => {
+      events.push("location");
+      return PUBLIC_URL;
     },
-  });
+  );
   const pause = async (ms: number) => {
     events.push(`pause:${ms}`);
   };
 
   await doFetch(PUBLIC_URL, { scroll: true }, fetchStub, pause);
 
-  assert.deepEqual(events, ["scroll", "pause:800", "evaluate:readability"]);
+  assert.deepEqual(events, [
+    "scroll",
+    "location",
+    "pause:800",
+    "location",
+    "evaluate:readability",
+  ]);
+});
+
+test("doFetch: редирект на metadata-адрес - URL blocked, таб закрыт", async () => {
+  const metadata = "http://169.254.169.254/latest/meta-data/";
+  const { calls, locations, fetchStub } = camofox({}, () => metadata);
+
+  await assert.rejects(doFetch(PUBLIC_URL, FAST, fetchStub), {
+    message: `URL blocked: redirected to ${metadata}`,
+  });
+  assert.deepEqual(locations, [metadata]);
+  assert.equal(deleteCalls(calls).length, 1);
+});
+
+test("doFetch: редирект на публичный адрес - чтение продолжается", async () => {
+  const moved = "https://93.184.216.34/moved";
+  const { calls, locations, fetchStub } = camofox(
+    { "POST /tabs/tab-1/evaluate": readabilityRoute("t", "body") },
+    () => moved,
+  );
+  const result = await doFetch(PUBLIC_URL, FAST, fetchStub);
+
+  assert.equal(result.text, "body");
+  assert.deepEqual(locations, [moved]);
+  assert.equal(deleteCalls(calls).length, 1);
+});
+
+test("doFetch: редирект после --scroll - гейт по location.href повторяется", async () => {
+  let step = 0;
+  const internal = "http://10.0.0.5/internal";
+  const { calls, locations, fetchStub } = camofox(
+    {
+      "POST /tabs/tab-1/scroll": () => Response.json({ ok: true }),
+      "POST /tabs/tab-1/evaluate": readabilityRoute("t", "body"),
+    },
+    () => (++step === 1 ? PUBLIC_URL : internal),
+  );
+
+  await assert.rejects(
+    doFetch(PUBLIC_URL, { ...FAST, scroll: true }, fetchStub),
+    { message: `URL blocked: redirected to ${internal}` },
+  );
+  assert.deepEqual(locations, [PUBLIC_URL, internal]);
+  assert.equal(deleteCalls(calls).length, 1);
+});
+
+test("doFetch: итоговый url из ответа POST /tabs проверяется до чтения", async () => {
+  const internal = "http://127.0.0.1:8080/x";
+  const { calls, locations, fetchStub } = camofox({
+    "POST /tabs": () => Response.json({ tabId: "tab-1", url: internal }),
+  });
+
+  await assert.rejects(doFetch(PUBLIC_URL, FAST, fetchStub), {
+    message: `URL blocked: redirected to ${internal}`,
+  });
+  assert.deepEqual(locations, []);
+  assert.equal(deleteCalls(calls).length, 1);
+});
+
+test("doFetch: тело больше 8 МБ - понятная ошибка вместо RangeError", async () => {
+  const declared = 9 * 1024 * 1024;
+  const { calls, fetchStub } = camofox({
+    "POST /tabs/tab-1/evaluate": () =>
+      new Response("huge", { headers: { "content-length": String(declared) } }),
+  });
+
+  await assert.rejects(doFetch(PUBLIC_URL, FAST, fetchStub), {
+    message: `Camofox tabs/tab-1/evaluate: response body ${declared} bytes exceeds ${8 * 1024 * 1024}`,
+  });
+  assert.equal(deleteCalls(calls).length, 1);
+});
+
+test("doFetch: на время чтения таб закрывается и по SIGINT/SIGTERM", async () => {
+  const intBefore = process.listenerCount("SIGINT");
+  const termBefore = process.listenerCount("SIGTERM");
+  let during: { int: number; term: number } | null = null;
+  const { fetchStub } = camofox({
+    "POST /tabs/tab-1/evaluate": (call) => {
+      if (String(call.body.expression).includes("new Readability("))
+        during = {
+          int: process.listenerCount("SIGINT"),
+          term: process.listenerCount("SIGTERM"),
+        };
+      return Response.json({
+        result: JSON.stringify({ title: "t", text: "b" }),
+      });
+    },
+  });
+
+  await doFetch(PUBLIC_URL, FAST, fetchStub);
+
+  assert.deepEqual(during, { int: intBefore + 1, term: termBefore + 1 });
+  assert.equal(process.listenerCount("SIGINT"), intBefore);
+  assert.equal(process.listenerCount("SIGTERM"), termBefore);
+});
+
+test("doFetch: провал DELETE не глотается - tab_leak в stderr", async () => {
+  const stderr = captureStderr();
+  try {
+    const { fetchStub } = camofox({
+      "POST /tabs/tab-1/evaluate": readabilityRoute("t", "body"),
+      "DELETE /tabs/tab-1": () => new Response("nope", { status: 500 }),
+    });
+    const result = await doFetch(PUBLIC_URL, FAST, fetchStub);
+    assert.equal(result.text, "body");
+  } finally {
+    stderr.restore();
+  }
+
+  assert.deepEqual(
+    stderr.lines.map((line) => JSON.parse(line)),
+    [
+      {
+        tab_leak: "tab-1",
+        error: `Camofox DELETE tabs/tab-1?userId=${USER_ID} -> 500: nope`,
+      },
+    ],
+  );
+});
+
+test("doFetch: провал DELETE при ошибке чтения - primary-ошибка главная, tab_leak в stderr", async () => {
+  const stderr = captureStderr();
+  try {
+    const { fetchStub } = camofox({
+      "POST /tabs/tab-1/evaluate": () => new Response("boom", { status: 500 }),
+      "DELETE /tabs/tab-1": () => new Response("nope", { status: 500 }),
+    });
+    await assert.rejects(doFetch(PUBLIC_URL, FAST, fetchStub), {
+      message: "Camofox POST tabs/tab-1/evaluate -> 500: boom",
+    });
+  } finally {
+    stderr.restore();
+  }
+
+  assert.deepEqual(
+    stderr.lines.map((line) => JSON.parse(line)),
+    [
+      {
+        tab_leak: "tab-1",
+        error: `Camofox DELETE tabs/tab-1?userId=${USER_ID} -> 500: nope`,
+      },
+    ],
+  );
 });
