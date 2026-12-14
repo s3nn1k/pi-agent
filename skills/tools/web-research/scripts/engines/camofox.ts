@@ -11,10 +11,11 @@ import {
 } from "../lib/common.ts";
 import { validateUrlWithDns } from "../lib/url-validation.mjs";
 
-const CAMOFOX_URL = process.env.CAMOFOX_URL || "http://localhost:9377";
+export const CAMOFOX_URL = process.env.CAMOFOX_URL || "http://localhost:9377";
 const CAMOFOX_API_KEY = process.env.CAMOFOX_API_KEY || "";
 const USER_ID = process.env.CAMOFOX_USER_ID || "web-bot";
 const SESSION_KEY = "default";
+export const camofoxAuthorized = Boolean(CAMOFOX_API_KEY);
 export const HTTP_TIMEOUT_MS = 60000;
 const DEFAULT_WAIT_MS = 800;
 const DEFAULT_MAX_CHARS = 20000;

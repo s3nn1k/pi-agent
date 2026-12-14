@@ -5,7 +5,7 @@ import {
   type SearchResult,
 } from "../lib/common.ts";
 
-const SEARXNG = process.env.SEARXNG_URL || "http://localhost:9388";
+export const SEARXNG_URL = process.env.SEARXNG_URL || "http://localhost:9388";
 const REQUEST_TIMEOUT_MS = 20000;
 const DEFAULT_MAX_RESULTS = 10;
 
@@ -78,7 +78,7 @@ export function pickEngines(pool: string[], count: number): string[] {
 }
 
 function searchUrl(query: string, opts: Opts, engines: string): URL {
-  const url = new URL(`${SEARXNG}/search`);
+  const url = new URL(`${SEARXNG_URL}/search`);
   const params: Record<string, string | undefined> = {
     q: query,
     format: "json",
