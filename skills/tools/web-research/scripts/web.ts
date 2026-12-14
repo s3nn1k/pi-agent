@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import "./lib/env.ts";
 import {
   errMsg,
   out,
@@ -11,10 +12,12 @@ import {
 import * as camofox from "./engines/camofox.ts";
 import * as searxng from "./engines/searxng.ts";
 import { health } from "./health.ts";
+import { init } from "./init.ts";
 import { research } from "./research.ts";
 
 const USAGE = `
 Usage:
+  web init
   web search   <query>  [--max N] [--time day|week|month|year] [--lang xx] [--engines a,b] [--raw]
   web fetch    <url>    [--format readability|text|html|snapshot] [--selector CSS] [--schema JSON]
                         [--scroll] [--wait ms] [--max-chars N]
@@ -27,6 +30,8 @@ async function main() {
   const { opts, positional } = parseArgs(rest);
   try {
     switch (cmd) {
+      case "init":
+        return await init();
       case "search":
         return out(await searchCmd(positional.join(" "), opts));
       case "fetch":

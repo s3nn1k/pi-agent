@@ -1,0 +1,54 @@
+name: web-research
+
+services:
+  searxng:
+    image: searxng/searxng@sha256:2c7656ab9a5f6d50783c9345174d126c070de859ac784045b603b90db7effcd0
+    container_name: web-research-searxng
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9388:8080"
+    volumes:
+      - ./searxng:/etc/searxng:rw
+    environment:
+      - SEARXNG_BASE_URL=http://localhost:9388/
+      - SEARXNG_SECRET=${SEARXNG_SECRET:?run web init first}
+      - UWSGI_WORKERS=4
+      - UWSGI_THREADS=4
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETGID, SETUID]
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  camofox:
+    image: ghcr.io/jo-inc/camofox-browser@sha256:49f8e02f9fb0e191b406845482745efc72f835db06789e3a34e77a6ff1497046
+    container_name: web-research-camofox
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9377:9377"
+    env_file:
+      - .env
+    tmpfs:
+      - /tmp
+      - /home/camofox/.cache
+    cap_drop: [ALL]
+    mem_limit: 2g
+    pids_limit: 1024
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "curl",
+          "-fsS",
+          "-o",
+          "/dev/null",
+          "http://127.0.0.1:9377/health",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
