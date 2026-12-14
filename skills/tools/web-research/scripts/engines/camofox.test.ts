@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { doFetch, HTTP_TIMEOUT_MS, type HttpFetch } from "./camofox.ts";
+import {
+  assertAllowedNavigation,
+  doFetch,
+  HTTP_TIMEOUT_MS,
+  type HttpFetch,
+} from "./camofox.ts";
 
 type Call = {
   url: string;
@@ -177,7 +182,7 @@ test("doFetch: пустой readability -> fallback на document.body.innerText
       const expression = String(call.body.expression);
       if (expression.includes("new Readability("))
         return Response.json({
-          result: JSON.stringify({ title: "", text: "" }),
+          result: JSON.stringify({ title: "Заголовок", text: "" }),
         });
       assert.match(expression, /document\.body\?\.innerText/);
       return Response.json({ result: "plain inner text" });
@@ -185,6 +190,7 @@ test("doFetch: пустой readability -> fallback на document.body.innerText
   });
   const result = await doFetch(PUBLIC_URL, FAST, fetchStub);
 
+  assert.equal(result.title, "Заголовок");
   assert.equal(result.text, "plain inner text");
   assert.equal(result.format, "readability");
   assert.equal(
@@ -486,6 +492,7 @@ test("doFetch: Readability не извлёк статью - fallback на innerT
 
   assert.equal(result.format, "readability");
   assert.equal(result.text, "plain inner text");
+  assert.equal(result.title, "");
   assert.equal(deleteCalls(calls).length, 1);
 });
 
@@ -584,7 +591,7 @@ test("doFetch: редирект на metadata-адрес - URL blocked, таб �
   const { calls, locations, fetchStub } = camofox({}, () => metadata);
 
   await assert.rejects(doFetch(PUBLIC_URL, FAST, fetchStub), {
-    message: `URL blocked: redirected to ${metadata}`,
+    message: `URL blocked: redirected to ${metadata}: Blocked IP: 169.254.169.254`,
   });
   assert.deepEqual(locations, [metadata]);
   assert.equal(deleteCalls(calls).length, 1);
@@ -616,7 +623,9 @@ test("doFetch: редирект после --scroll - гейт по location.hre
 
   await assert.rejects(
     doFetch(PUBLIC_URL, { ...FAST, scroll: true }, fetchStub),
-    { message: `URL blocked: redirected to ${internal}` },
+    {
+      message: `URL blocked: redirected to ${internal}: Blocked IP: 10.0.0.5`,
+    },
   );
   assert.deepEqual(locations, [PUBLIC_URL, internal]);
   assert.equal(deleteCalls(calls).length, 1);
@@ -629,7 +638,7 @@ test("doFetch: итоговый url из ответа POST /tabs проверя�
   });
 
   await assert.rejects(doFetch(PUBLIC_URL, FAST, fetchStub), {
-    message: `URL blocked: redirected to ${internal}`,
+    message: `URL blocked: redirected to ${internal}: Blocked IP: 127.0.0.1`,
   });
   assert.deepEqual(locations, []);
   assert.equal(deleteCalls(calls).length, 1);
@@ -719,4 +728,56 @@ test("doFetch: провал DELETE при ошибке чтения - primary-о
       },
     ],
   );
+});
+test("assertAllowedNavigation: сбой на том же адресе - причина в тексте, без redirected", async () => {
+  const target = "https://no-such-host.invalid/article";
+
+  await assert.rejects(assertAllowedNavigation(target, target), {
+    message: `URL blocked: Unresolvable hostname: no-such-host.invalid at ${target}`,
+  });
+});
+
+test("assertAllowedNavigation: другой адрес - причина и redirected to", async () => {
+  const requested = "https://93.184.216.34/article";
+  const target = "http://10.0.0.5/internal";
+
+  await assert.rejects(assertAllowedNavigation(target, requested), {
+    message: `URL blocked: redirected to ${target}: Blocked IP: 10.0.0.5`,
+  });
+});
+
+test("doFetch: about:blank до коммита навигации - проверка повторяется", async () => {
+  let step = 0;
+  const { calls, locations, fetchStub } = camofox(
+    { "POST /tabs/tab-1/evaluate": readabilityRoute("t", "body") },
+    () => (++step === 1 ? "about:blank" : PUBLIC_URL),
+  );
+  const pauses: number[] = [];
+  const pause = async (ms: number) => {
+    pauses.push(ms);
+  };
+
+  const result = await doFetch(PUBLIC_URL, FAST, fetchStub, pause);
+
+  assert.equal(result.text, "body");
+  assert.deepEqual(locations, ["about:blank", PUBLIC_URL]);
+  assert.deepEqual(pauses, [0, 100]);
+  assert.equal(deleteCalls(calls).length, 1);
+});
+
+test("doFetch: навигация так и не закоммитилась - внятная ошибка, таб закрыт", async () => {
+  for (const pending of ["about:blank", ""]) {
+    const { calls, locations, fetchStub } = camofox({}, () => pending);
+    const pauses: number[] = [];
+    const pause = async (ms: number) => {
+      pauses.push(ms);
+    };
+
+    await assert.rejects(doFetch(PUBLIC_URL, FAST, fetchStub, pause), {
+      message: `Camofox tab tab-1: navigation did not commit after 5 checks (location: ${JSON.stringify(pending)})`,
+    });
+    assert.deepEqual(locations, [pending, pending, pending, pending, pending]);
+    assert.deepEqual(pauses, [0, 100, 100, 100, 100]);
+    assert.equal(deleteCalls(calls).length, 1);
+  }
 });

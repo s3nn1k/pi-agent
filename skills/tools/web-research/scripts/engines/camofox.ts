@@ -20,6 +20,9 @@ export const HTTP_TIMEOUT_MS = 60000;
 const DEFAULT_WAIT_MS = 800;
 const DEFAULT_MAX_CHARS = 20000;
 const MAX_BODY_BYTES = 8 * 1024 * 1024;
+const NAVIGATION_CHECKS = 5;
+const NAVIGATION_RETRY_MS = 100;
+const PENDING_LOCATIONS = new Set(["", "about:blank"]);
 const TEXT_EXPRESSION = 'document.body?.innerText || ""';
 
 export type HttpFetch = (
@@ -316,9 +319,38 @@ async function blockedReason(url: string): Promise<string | null> {
   return check.valid ? null : (check.reason ?? "blocked");
 }
 
-async function assertAllowedNavigation(target: string): Promise<void> {
+function navigationBlockMessage(
+  reason: string,
+  target: string,
+  requested: string,
+): string {
+  if (target === requested) return `URL blocked: ${reason} at ${target}`;
+  return `URL blocked: redirected to ${target}: ${reason}`;
+}
+
+export async function assertAllowedNavigation(
+  target: string,
+  requested: string,
+): Promise<void> {
   const reason = await blockedReason(target);
-  if (reason) throw new Error(`URL blocked: redirected to ${target}`);
+  if (reason)
+    throw new Error(navigationBlockMessage(reason, target, requested));
+}
+
+async function navigatedLocation(
+  doRequest: HttpFetch,
+  tabId: string,
+  pause: Pause,
+): Promise<string> {
+  let location = "";
+  for (let check = 1; check <= NAVIGATION_CHECKS; check++) {
+    location = await currentLocation(doRequest, tabId);
+    if (!PENDING_LOCATIONS.has(location)) return location;
+    if (check < NAVIGATION_CHECKS) await pause(NAVIGATION_RETRY_MS);
+  }
+  throw new Error(
+    `Camofox tab ${tabId}: navigation did not commit after ${NAVIGATION_CHECKS} checks (location: ${JSON.stringify(location)})`,
+  );
 }
 
 export async function doFetch(
@@ -338,15 +370,21 @@ export async function doFetch(
     closeTabOnSignal(doRequest, tabId, signal),
   );
   try {
-    if (created.url) await assertAllowedNavigation(created.url);
+    if (created.url) await assertAllowedNavigation(created.url, url);
     if (opts.scroll) {
       await request(doRequest, "POST", `tabs/${tabId}/scroll`, {
         body: { userId: USER_ID, direction: "down" },
       });
-      await assertAllowedNavigation(await currentLocation(doRequest, tabId));
+      await assertAllowedNavigation(
+        await navigatedLocation(doRequest, tabId, pause),
+        url,
+      );
     }
     await pause(num(opts.wait, DEFAULT_WAIT_MS));
-    await assertAllowedNavigation(await currentLocation(doRequest, tabId));
+    await assertAllowedNavigation(
+      await navigatedLocation(doRequest, tabId, pause),
+      url,
+    );
     const content = await readTab(doRequest, tabId, page);
     const result: FetchResult = {
       url,
