@@ -144,6 +144,8 @@ function checkClasses(
   const problems: string[] = [];
   const elements = tagged(body);
   const lastStep = Math.max(0, ...elements.map((el) => stepOf(el.classes)));
+  if (lastStep === 0)
+    problems.push(slug + ": no step class, the heading stays on step 0");
   for (const el of elements) {
     for (const token of el.classes) {
       const step = token.match(stepClassPattern);
