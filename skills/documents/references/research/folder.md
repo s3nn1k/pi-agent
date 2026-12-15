@@ -6,7 +6,7 @@
 ## Эталон
 
 ```text
-~/vaults/work/researches/<feature-slug>/    work-root тех. проработок
+~/vaults/work/agent/<feature-slug>/         work-root тех. проработок
   solution.md      grill-feat   решение: проблема и цель, решение, граница, логика, риски
   decisions.md     все этапы       почему: записи D-N
   architecture.md  compose-feat раскладка: состав, контракты, данные, сервисы и модули, инфра, операции
@@ -16,8 +16,8 @@
 
 ## Реестр правил
 
-- FR-1 Размещение: work-root `~/vaults/work/researches/<feature-slug>/`;
-  `docs/<feature-slug>/` репозитория - только fallback без vault или по явному запросу.
+- FR-1 Размещение: work-root `~/vaults/work/agent/<feature-slug>/`; `docs/<feature-slug>/`
+  репозитория - только fallback без vault или по явному запросу.
 - FR-2 Папка заводится при риске или работе больше одного MR; в chat-режиме те же блоки
   живут сообщениями. Обязательные файлы: `solution.md`, `plan.md`; `decisions.md` - в
   файловом режиме всегда; остальные - по применимости; пустые заготовки не создаются.
