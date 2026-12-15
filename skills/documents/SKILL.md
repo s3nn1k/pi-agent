@@ -25,7 +25,6 @@ prose, структура - здесь; поверхность .md - база fi
 | `architecture.md` - раскладка | `references/research/architecture.md` |
 | `tests.md` - кейсы            | `references/research/tests.md`        |
 | `plan.md` - план              | `references/research/plan.md`         |
-| `compact.md` - выжимка        | `references/research/compact.md`      |
 | README при коде               | `references/readme.md`                |
 | Постмортем                    | `references/incident-report.md`       |
 | Анонс в канал                 | `references/product-message.md`       |
