@@ -12,7 +12,6 @@
   architecture.md  compose-feat раскладка: состав, контракты, данные, сервисы и модули, инфра, операции
   tests.md         test-feat    кейсы и фокус проверок
   plan.md          plan-feat    задачи, порядок, оценки, выкатка; статусы - implement-feat
-  compact.md       compact-feat внешнему читателю
 ```
 
 ## Реестр правил
