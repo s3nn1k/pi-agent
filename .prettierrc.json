@@ -11,7 +11,7 @@
       "files": ["*.md"],
       "options": {
         "proseWrap": "always",
-        "printWidth": 90,
+        "printWidth": 80,
         "embeddedLanguageFormatting": "off"
       }
     }
