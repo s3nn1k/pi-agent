@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.10.0",
+  "lastChangelogVersion": "1.11.0",
   "theme": "gruvbox-dark-soft",
   "defaultProvider": "opencode-go",
   "defaultModel": "deepseek-v4.1-flash",
@@ -41,7 +41,7 @@
     "app.editor.external": []
   },
   "extensionChangelogVersions": {
-    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0"
+    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.91.0"
   },
   "radiusIntroShown": true
 }
