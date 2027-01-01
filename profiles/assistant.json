@@ -1,0 +1,15 @@
+{
+  "description": "Ассистент: без оркестрации и субагентов, минимальный набор расширений",
+  "sessionDir": "sessions/assistant",
+  "excludeSkills": ["orchestration", "harness"],
+  "extensions": [
+    "builtin:codemode",
+    "builtin:tool-search",
+    "builtin:mcp",
+    "extensions/prompt-shaping",
+    "extensions/compact-tool-results",
+    "extensions/usage-quota",
+    "extensions/herdr-agent-state.ts"
+  ],
+  "args": ["--no-extensions"]
+}

@@ -1,0 +1,385 @@
+#!/usr/bin/env python3
+import json
+import os
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+DEFAULT_PROFILE = "orchestrator"
+PROFILES_DIRECTORY_NAME = "profiles"
+SKILLS_DIRECTORY_NAME = "skills"
+SKILL_ENTRY_NAME = "SKILL.md"
+GLOBAL_APPEND_NAME = "APPEND_SYSTEM.md"
+PROFILE_FLAG = "--profile"
+SESSION_FLAG = "--session"
+SESSION_DIR_FLAG = "--session-dir"
+UNSAFE_FLAG = "--unsafe"
+EXTENSION_FLAG = "-e"
+APPEND_SYSTEM_PROMPT_FLAG = "--append-system-prompt"
+NO_SKILLS_FLAG = "--no-skills"
+SKILL_FLAG = "--skill"
+
+
+class ProfileError(Exception):
+    pass
+
+
+@dataclass
+class Launch:
+    backend: str
+    arguments: list[str]
+
+
+@dataclass
+class SessionValidation:
+    session_value: str
+    selected_name: str
+    selected_profile: dict
+    profiles: dict[str, dict]
+    agent_dir: Path
+
+
+def absolute_path(value) -> Path:
+    return Path(os.path.abspath(os.path.expanduser(str(value))))
+
+
+def agent_directory(environment) -> Path:
+    configured = environment.get("PI_AGENT_DIR") or environment.get("PI_CODING_AGENT_DIR")
+    if configured:
+        return absolute_path(configured)
+    home = absolute_path(environment.get("HOME") or Path.home())
+    return home / ".pi" / "agent"
+
+
+def resolve_agent_path(agent_dir: Path, value: str) -> Path:
+    path = Path(os.path.expanduser(value))
+    if not path.is_absolute():
+        path = agent_dir / path
+    return absolute_path(path)
+
+
+def load_profiles(agent_dir: Path) -> dict[str, dict]:
+    directory = agent_dir / PROFILES_DIRECTORY_NAME
+    profiles = {}
+    if not directory.is_dir():
+        return profiles
+    for path in sorted(directory.glob("*.json")):
+        try:
+            content = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            raise ProfileError(f"не удалось прочитать профиль {path}: {error}") from error
+        if not isinstance(content, dict):
+            raise ProfileError(f"профиль {path} должен быть JSON-объектом")
+        profiles[path.stem] = content
+    return profiles
+
+
+def available_profiles(profiles: dict[str, dict]) -> str:
+    names = sorted(profiles)
+    return ", ".join(names) if names else "нет профилей"
+
+
+def split_profile_argument(arguments: list[str]) -> tuple[str | None, list[str]]:
+    profile_name = None
+    remaining = []
+    index = 0
+    while index < len(arguments):
+        argument = arguments[index]
+        if argument == "--":
+            remaining.extend(arguments[index:])
+            break
+        if argument == PROFILE_FLAG:
+            if index + 1 >= len(arguments):
+                raise ProfileError(f"{PROFILE_FLAG} требует имя профиля")
+            profile_name = arguments[index + 1]
+            index += 2
+            continue
+        if argument.startswith(PROFILE_FLAG + "="):
+            profile_name = argument.split("=", 1)[1]
+            if not profile_name:
+                raise ProfileError(f"{PROFILE_FLAG} требует имя профиля")
+            index += 1
+            continue
+        remaining.append(argument)
+        index += 1
+    return profile_name, remaining
+
+
+def normalize_equals_options(arguments: list[str]) -> list[str]:
+    normalized = []
+    index = 0
+    while index < len(arguments):
+        argument = arguments[index]
+        if argument == "--":
+            normalized.extend(arguments[index:])
+            break
+        matched = False
+        for flag in (SESSION_DIR_FLAG, SESSION_FLAG):
+            if argument.startswith(flag + "="):
+                normalized.extend([flag, argument.split("=", 1)[1]])
+                matched = True
+                break
+        if not matched:
+            normalized.append(argument)
+        index += 1
+    return normalized
+
+
+def option_values(arguments: list[str], flag: str) -> list[str]:
+    values = []
+    index = 0
+    while index < len(arguments):
+        argument = arguments[index]
+        if argument == "--":
+            break
+        if argument == flag and index + 1 < len(arguments):
+            values.append(arguments[index + 1])
+            index += 2
+            continue
+        index += 1
+    return values
+
+
+def option_present(arguments: list[str], flag: str) -> bool:
+    for argument in arguments:
+        if argument == "--":
+            return False
+        if argument == flag:
+            return True
+    return False
+
+
+def is_within(path: Path, directory: Path) -> bool:
+    try:
+        path.relative_to(directory)
+        return True
+    except ValueError:
+        return False
+
+
+def validate_session_profile(validation: SessionValidation) -> None:
+    if not validation.session_value:
+        return
+    session_path = absolute_path(validation.session_value)
+    selected_directory_value = validation.selected_profile.get("sessionDir")
+    if selected_directory_value:
+        selected_directory = resolve_agent_path(
+            validation.agent_dir, selected_directory_value
+        )
+        if is_within(session_path, selected_directory):
+            return
+    for name, profile in validation.profiles.items():
+        if name == validation.selected_name:
+            continue
+        directory_value = profile.get("sessionDir")
+        if not directory_value:
+            continue
+        other_directory = resolve_agent_path(validation.agent_dir, directory_value)
+        if is_within(session_path, other_directory):
+            raise ProfileError(
+                f"сессия {session_path} принадлежит профилю '{name}'; "
+                f"запустите с --profile {name} или --fork {validation.session_value}"
+            )
+
+
+def skill_name(skill_file: Path) -> str:
+    try:
+        content = skill_file.read_text(encoding="utf-8")
+    except OSError as error:
+        raise ProfileError(f"не удалось прочитать скилл {skill_file}: {error}") from error
+    lines = content.splitlines()
+    if lines and lines[0].strip() == "---":
+        for line in lines[1:]:
+            if line.strip() == "---":
+                break
+            if line.startswith("name:"):
+                value = line.split(":", 1)[1].strip().strip('"').strip("'")
+                if value:
+                    return value
+    return skill_file.parent.name
+
+
+def discover_skills(agent_dir: Path) -> list[tuple[str, Path]]:
+    root = agent_dir / SKILLS_DIRECTORY_NAME
+    if not root.is_dir():
+        return []
+    found = []
+    pending = [root]
+    while pending:
+        directory = pending.pop()
+        skill_file = directory / SKILL_ENTRY_NAME
+        if skill_file.is_file():
+            found.append((skill_name(skill_file), directory))
+            continue
+        children = [
+            child
+            for child in directory.iterdir()
+            if child.is_dir() and not child.name.startswith(".") and child.name != "node_modules"
+        ]
+        pending.extend(sorted(children))
+    return sorted(found, key=lambda item: str(item[1]))
+
+
+def profile_list(profile: dict, field: str) -> list[str]:
+    value = profile.get(field, [])
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        raise ProfileError(f"{field} профиля должен быть списком строк")
+    return value
+
+
+def skills_arguments(agent_dir: Path, profile: dict) -> list[str]:
+    excluded = set(profile_list(profile, "excludeSkills"))
+    if not excluded:
+        return []
+    arguments = [NO_SKILLS_FLAG]
+    for name, directory in discover_skills(agent_dir):
+        if name in excluded:
+            continue
+        arguments.extend([SKILL_FLAG, str(directory)])
+    return arguments
+
+
+def extension_arguments(agent_dir: Path, profile: dict) -> list[str]:
+    arguments = []
+    for entry in profile_list(profile, "extensions"):
+        if entry.startswith("builtin:"):
+            resolved = entry
+        else:
+            resolved_path = resolve_agent_path(agent_dir, entry)
+            if not resolved_path.exists():
+                print(
+                    f"pi-profile: расширение не найдено, пропущено: {resolved_path}",
+                    file=sys.stderr,
+                )
+                continue
+            resolved = str(resolved_path)
+        arguments.extend([EXTENSION_FLAG, resolved])
+    return arguments
+
+
+def session_directory_arguments(agent_dir: Path, profile: dict, user_arguments: list[str]) -> list[str]:
+    session_directory = profile.get("sessionDir")
+    if not session_directory:
+        return []
+    if option_present(user_arguments, SESSION_DIR_FLAG):
+        return []
+    return [SESSION_DIR_FLAG, str(resolve_agent_path(agent_dir, session_directory))]
+
+
+def read_agent_file(path: Path, description: str) -> str:
+    try:
+        return path.read_text(encoding="utf-8")
+    except OSError as error:
+        raise ProfileError(f"не удалось прочитать {description} {path}: {error}") from error
+
+
+def append_system_prompt_arguments(agent_dir: Path, profile: dict) -> list[str]:
+    profile_prompt = profile.get("appendSystemPrompt")
+    if not profile_prompt:
+        return []
+    if not isinstance(profile_prompt, str):
+        raise ProfileError("appendSystemPrompt профиля должен быть строкой")
+    arguments = []
+    global_append = agent_dir / GLOBAL_APPEND_NAME
+    if global_append.is_file():
+        arguments.extend(
+            [APPEND_SYSTEM_PROMPT_FLAG, read_agent_file(global_append, "глобальный append")]
+        )
+    arguments.extend([APPEND_SYSTEM_PROMPT_FLAG, profile_prompt])
+    return arguments
+
+
+def remove_option(arguments: list[str], flag: str) -> list[str]:
+    filtered = []
+    after_separator = False
+    for argument in arguments:
+        if after_separator:
+            filtered.append(argument)
+            continue
+        if argument == "--":
+            after_separator = True
+            filtered.append(argument)
+            continue
+        if argument == flag:
+            continue
+        filtered.append(argument)
+    return filtered
+
+
+def is_executable(path: Path) -> bool:
+    return path.is_file() and os.access(path, os.X_OK)
+
+
+def choose_backend(home: Path, agent_dir: Path) -> tuple[str, str]:
+    script_runner = home / "pi-sandbox" / "scripts" / "pi-run"
+    if is_executable(script_runner):
+        return "pi-run", str(script_runner)
+    fallback_runner = home / "pi-sandbox" / "bin" / "pi-run"
+    if is_executable(fallback_runner):
+        return "pi-run", str(fallback_runner)
+    return "pi", str(agent_dir / "bin" / "pi")
+
+
+def expand_profile(agent_dir: Path, profile: dict, user_arguments: list[str]) -> list[str]:
+    arguments = list(profile_list(profile, "args"))
+    arguments.extend(extension_arguments(agent_dir, profile))
+    arguments.extend(skills_arguments(agent_dir, profile))
+    arguments.extend(session_directory_arguments(agent_dir, profile, user_arguments))
+    arguments.extend(append_system_prompt_arguments(agent_dir, profile))
+    return arguments
+
+
+def build_launch(user_arguments: list[str], agent_dir: Path, home: Path) -> Launch:
+    profiles = load_profiles(agent_dir)
+    requested_name, remaining_arguments = split_profile_argument(user_arguments)
+    remaining_arguments = normalize_equals_options(remaining_arguments)
+    profile_name = requested_name or DEFAULT_PROFILE
+    if profile_name not in profiles:
+        raise ProfileError(
+            f"неизвестный профиль '{profile_name}'; доступные: {available_profiles(profiles)}"
+        )
+    profile = profiles[profile_name]
+    session_values = option_values(remaining_arguments, SESSION_FLAG)
+    if session_values:
+        validate_session_profile(
+            SessionValidation(
+                session_value=session_values[-1],
+                selected_name=profile_name,
+                selected_profile=profile,
+                profiles=profiles,
+                agent_dir=agent_dir,
+            )
+        )
+    unsafe_requested = option_present(remaining_arguments, UNSAFE_FLAG)
+    cleaned_arguments = remove_option(remaining_arguments, UNSAFE_FLAG)
+    profile_flags = expand_profile(agent_dir, profile, cleaned_arguments)
+    backend_kind, backend_path = choose_backend(home, agent_dir)
+    if backend_kind == "pi-run":
+        prefix = [UNSAFE_FLAG] if unsafe_requested else []
+        return Launch(backend_path, prefix + profile_flags + cleaned_arguments)
+    return Launch(backend_path, profile_flags + cleaned_arguments)
+
+
+def main(arguments: list[str], environment=None) -> int:
+    environment = os.environ if environment is None else environment
+    home = absolute_path(environment.get("HOME") or Path.home())
+    agent_dir = agent_directory(environment)
+    try:
+        launch = build_launch(arguments, agent_dir, home)
+    except ProfileError as error:
+        print(f"pi-profile: {error}", file=sys.stderr)
+        return 2
+    if not is_executable(Path(launch.backend)):
+        print(f"pi-profile: backend не исполняем: {launch.backend}", file=sys.stderr)
+        return 1
+    os.environ["PI_CODING_AGENT_DIR"] = str(agent_dir)
+    try:
+        os.execv(launch.backend, [launch.backend, *launch.arguments])
+    except OSError as error:
+        print(f"pi-profile: не удалось запустить {launch.backend}: {error}", file=sys.stderr)
+        return 1
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
