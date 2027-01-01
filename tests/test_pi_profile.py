@@ -73,7 +73,6 @@ class PiProfileTest(unittest.TestCase):
             json.dumps(
                 {
                     "description": "orchestrator",
-                    "sessionDir": "sessions/orchestrator",
                     "appendSystemPrompt": orchestrator_prompt,
                     "excludeSkills": [],
                     "extensions": [],
@@ -117,7 +116,6 @@ class PiProfileTest(unittest.TestCase):
             json.dumps(
                 {
                     "description": "assistant",
-                    "sessionDir": "sessions/assistant",
                     "excludeSkills": ["orchestration", "harness"],
                     "extensions": selected_extensions,
                     "args": ["--no-extensions"],
@@ -154,10 +152,7 @@ class PiProfileTest(unittest.TestCase):
         self.assertEqual(default_launch, explicit_launch)
         self.assertEqual(default_launch.backend, str(self.agent_dir / "bin" / "pi"))
         arguments = default_launch.arguments
-        self.assertEqual(
-            flag_values(arguments, "--session-dir"),
-            [str(self.agent_dir / "sessions" / "orchestrator")],
-        )
+        self.assertNotIn("--session-dir", arguments)
         self.assertEqual(
             flag_values(arguments, "--append-system-prompt"),
             ["Глобальный APPEND.\n", self.orchestrator_prompt],
@@ -203,33 +198,70 @@ class PiProfileTest(unittest.TestCase):
         joined = "\n".join(arguments)
         self.assertNotIn("orchestration", joined)
         self.assertNotIn("harness", joined)
-        self.assertEqual(
-            flag_values(arguments, "--session-dir"),
-            [str(self.agent_dir / "sessions" / "assistant")],
-        )
+        self.assertNotIn("--session-dir", arguments)
         self.assertEqual(flag_values(arguments, "--append-system-prompt"), [])
         self.assertNotIn("--profile=assistant", arguments)
         self.assertNotIn("--profile", arguments)
         self.assertEqual(arguments[-1], "сообщение")
 
-    def test_session_directory_not_duplicated(self):
-        launch = self.module.build_launch(
-            ["--session-dir", "/tmp/own-session", "-p", "x"], self.agent_dir, self.home
-        )
-        arguments = launch.arguments
-        self.assertEqual(arguments.count("--session-dir"), 1)
-        self.assertEqual(flag_values(arguments, "--session-dir"), ["/tmp/own-session"])
-        equals_launch = self.module.build_launch(
-            ["--session-dir=/tmp/own-session", "-p", "x"], self.agent_dir, self.home
-        )
-        equals_arguments = equals_launch.arguments
-        self.assertEqual(equals_arguments.count("--session-dir"), 1)
-        self.assertEqual(
-            flag_values(equals_arguments, "--session-dir"), ["/tmp/own-session"]
-        )
-        self.assertFalse(
-            any(argument.startswith("--session-dir=") for argument in equals_arguments)
-        )
+    def test_no_session_dir_added_for_default_or_any_profile(self):
+        for profile_prefix in ([], ["--profile", "orchestrator"], ["--profile=assistant"]):
+            with self.subTest(profile_prefix=profile_prefix):
+                launch = self.module.build_launch(
+                    [*profile_prefix, "-p", "x"], self.agent_dir, self.home
+                )
+                self.assertFalse(
+                    any(
+                        argument == "--session-dir"
+                        or argument.startswith("--session-dir=")
+                        for argument in launch.arguments
+                    )
+                )
+                if self.output_path.exists():
+                    self.output_path.unlink()
+                result = self.run_launcher([*profile_prefix, "-p", "x"])
+                self.assertEqual(result.returncode, 0, result.stderr)
+                record = read_backend_record(self.output_path)
+                self.assertFalse(
+                    any(
+                        argument == "--session-dir"
+                        or argument.startswith("--session-dir=")
+                        for argument in record
+                    )
+                )
+
+    def test_session_arguments_pass_through_unchanged(self):
+        cases = [
+            (["--profile", "assistant"], ["--session", "/tmp/own.jsonl", "-p", "x"]),
+            (
+                ["--profile=orchestrator"],
+                ["--session=/tmp/own.jsonl", "-p", "x"],
+            ),
+            ([], ["--session-dir", "/tmp/own-sessions", "-p", "x"]),
+            ([], ["--session-dir=/tmp/own-sessions", "-p", "x"]),
+        ]
+        for profile_prefix, user_arguments in cases:
+            with self.subTest(
+                profile_prefix=profile_prefix, user_arguments=user_arguments
+            ):
+                launch = self.module.build_launch(
+                    [*profile_prefix, *user_arguments], self.agent_dir, self.home
+                )
+                profile_arguments = launch.arguments[: -len(user_arguments)]
+                self.assertNotIn("--session", profile_arguments)
+                self.assertNotIn("--session-dir", profile_arguments)
+                self.assertEqual(launch.arguments[-len(user_arguments) :], user_arguments)
+
+                if self.output_path.exists():
+                    self.output_path.unlink()
+                result = self.run_launcher([*profile_prefix, *user_arguments])
+                self.assertEqual(result.returncode, 0, result.stderr)
+                record = read_backend_record(self.output_path)
+                self.assertEqual(record[0], launch.backend)
+                injected_arguments = record[1 : -len(user_arguments)]
+                self.assertNotIn("--session", injected_arguments)
+                self.assertNotIn("--session-dir", injected_arguments)
+                self.assertEqual(record[-len(user_arguments) :], user_arguments)
 
     def test_missing_local_extension_is_skipped(self):
         missing = self.agent_dir / "extensions" / "herdr-agent-state.ts"
@@ -272,7 +304,6 @@ class PiProfileTest(unittest.TestCase):
             json.dumps(
                 {
                     "description": "alternate",
-                    "sessionDir": "sessions/alternate",
                     "excludeSkills": [],
                     "extensions": [],
                     "args": [],
@@ -300,10 +331,7 @@ class PiProfileTest(unittest.TestCase):
         recorded_arguments = [
             part.decode("utf-8") for part in arguments_output.read_bytes().split(b"\0")[:-1]
         ]
-        self.assertEqual(
-            flag_values(recorded_arguments, "--session-dir"),
-            [str(alternate_agent / "sessions" / "alternate")],
-        )
+        self.assertNotIn("--session-dir", recorded_arguments)
         self.assertEqual(recorded_arguments[-2:], ["-p", "x"])
 
         self.output_path.unlink()
@@ -329,48 +357,6 @@ class PiProfileTest(unittest.TestCase):
         self.assertFalse(self.output_path.exists())
         with self.assertRaises(self.module.ProfileError):
             self.module.build_launch(["--profile", "missing"], self.agent_dir, self.home)
-
-    def test_session_guard_blocks_other_profile_and_allows_fork(self):
-        session_path = self.agent_dir / "sessions" / "orchestrator" / "session.jsonl"
-        session_path.parent.mkdir(parents=True, exist_ok=True)
-        session_path.write_text("{}\n", encoding="utf-8")
-        blocked = self.run_launcher(
-            ["--profile", "assistant", "--session", str(session_path), "-p", "x"]
-        )
-        self.assertEqual(blocked.returncode, 2)
-        self.assertIn("--fork", blocked.stderr)
-        self.assertIn("--profile orchestrator", blocked.stderr)
-        self.assertFalse(self.output_path.exists())
-        blocked_equals = self.run_launcher(
-            ["--profile", "assistant", f"--session={session_path}", "-p", "x"]
-        )
-        self.assertEqual(blocked_equals.returncode, 2)
-        own = self.run_launcher(
-            ["--profile", "orchestrator", "--session", str(session_path), "-p", "x"]
-        )
-        self.assertEqual(own.returncode, 0)
-        record = read_backend_record(self.output_path)
-        self.assertIn("--append-system-prompt", record)
-        self.assertIn(str(session_path), record)
-        self.output_path.unlink()
-        normalized_own = self.run_launcher(
-            ["--profile", "orchestrator", f"--session={session_path}", "-p", "x"]
-        )
-        self.assertEqual(normalized_own.returncode, 0)
-        normalized_record = read_backend_record(self.output_path)
-        self.assertEqual(
-            flag_values(normalized_record, "--session"), [str(session_path)]
-        )
-        self.assertFalse(
-            any(argument.startswith("--session=") for argument in normalized_record)
-        )
-        forked = self.run_launcher(
-            ["--profile", "assistant", "--fork", str(session_path), "-p", "x"]
-        )
-        self.assertEqual(forked.returncode, 0)
-        fork_record = read_backend_record(self.output_path)
-        self.assertIn(str(session_path), fork_record)
-        self.assertEqual(fork_record[-2:], ["-p", "x"])
 
     def test_unsafe_and_backend_selection(self):
         managed = self.run_launcher(["--profile", "assistant", "--unsafe", "-p", "x"])
@@ -470,17 +456,11 @@ class PiProfileTest(unittest.TestCase):
         for skill_path in expected_skills:
             self.assertTrue(Path(skill_path).exists(), skill_path)
         self.assertEqual(flag_values(arguments, "--append-system-prompt"), [])
-        self.assertEqual(
-            flag_values(arguments, "--session-dir"),
-            [str(PROJECT_ROOT / "sessions" / "assistant")],
-        )
+        self.assertNotIn("--session-dir", arguments)
 
         orchestrator = self.module.build_launch([], PROJECT_ROOT, self.home)
         orchestrator_arguments = orchestrator.arguments
-        self.assertEqual(
-            flag_values(orchestrator_arguments, "--session-dir"),
-            [str(PROJECT_ROOT / "sessions" / "orchestrator")],
-        )
+        self.assertNotIn("--session-dir", orchestrator_arguments)
         append_values = flag_values(orchestrator_arguments, "--append-system-prompt")
         self.assertEqual(len(append_values), 2)
         self.assertTrue(append_values[0].startswith("# Граница инструкций"))
@@ -498,6 +478,11 @@ class PiProfileTest(unittest.TestCase):
         orchestrator_profile = json.loads(
             (PROJECT_ROOT / "profiles" / "orchestrator.json").read_text(encoding="utf-8")
         )
+        assistant_profile = json.loads(
+            (PROJECT_ROOT / "profiles" / "assistant.json").read_text(encoding="utf-8")
+        )
+        self.assertNotIn("sessionDir", orchestrator_profile)
+        self.assertNotIn("sessionDir", assistant_profile)
         inline_prompt = orchestrator_profile["appendSystemPrompt"]
         self.assertIsInstance(inline_prompt, str)
         self.assertIn("# Оркестратор", inline_prompt)

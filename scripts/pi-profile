@@ -11,8 +11,6 @@ SKILLS_DIRECTORY_NAME = "skills"
 SKILL_ENTRY_NAME = "SKILL.md"
 GLOBAL_APPEND_NAME = "APPEND_SYSTEM.md"
 PROFILE_FLAG = "--profile"
-SESSION_FLAG = "--session"
-SESSION_DIR_FLAG = "--session-dir"
 UNSAFE_FLAG = "--unsafe"
 EXTENSION_FLAG = "-e"
 APPEND_SYSTEM_PROMPT_FLAG = "--append-system-prompt"
@@ -28,15 +26,6 @@ class ProfileError(Exception):
 class Launch:
     backend: str
     arguments: list[str]
-
-
-@dataclass
-class SessionValidation:
-    session_value: str
-    selected_name: str
-    selected_profile: dict
-    profiles: dict[str, dict]
-    agent_dir: Path
 
 
 def absolute_path(value) -> Path:
@@ -105,41 +94,6 @@ def split_profile_argument(arguments: list[str]) -> tuple[str | None, list[str]]
     return profile_name, remaining
 
 
-def normalize_equals_options(arguments: list[str]) -> list[str]:
-    normalized = []
-    index = 0
-    while index < len(arguments):
-        argument = arguments[index]
-        if argument == "--":
-            normalized.extend(arguments[index:])
-            break
-        matched = False
-        for flag in (SESSION_DIR_FLAG, SESSION_FLAG):
-            if argument.startswith(flag + "="):
-                normalized.extend([flag, argument.split("=", 1)[1]])
-                matched = True
-                break
-        if not matched:
-            normalized.append(argument)
-        index += 1
-    return normalized
-
-
-def option_values(arguments: list[str], flag: str) -> list[str]:
-    values = []
-    index = 0
-    while index < len(arguments):
-        argument = arguments[index]
-        if argument == "--":
-            break
-        if argument == flag and index + 1 < len(arguments):
-            values.append(arguments[index + 1])
-            index += 2
-            continue
-        index += 1
-    return values
-
-
 def option_present(arguments: list[str], flag: str) -> bool:
     for argument in arguments:
         if argument == "--":
@@ -147,39 +101,6 @@ def option_present(arguments: list[str], flag: str) -> bool:
         if argument == flag:
             return True
     return False
-
-
-def is_within(path: Path, directory: Path) -> bool:
-    try:
-        path.relative_to(directory)
-        return True
-    except ValueError:
-        return False
-
-
-def validate_session_profile(validation: SessionValidation) -> None:
-    if not validation.session_value:
-        return
-    session_path = absolute_path(validation.session_value)
-    selected_directory_value = validation.selected_profile.get("sessionDir")
-    if selected_directory_value:
-        selected_directory = resolve_agent_path(
-            validation.agent_dir, selected_directory_value
-        )
-        if is_within(session_path, selected_directory):
-            return
-    for name, profile in validation.profiles.items():
-        if name == validation.selected_name:
-            continue
-        directory_value = profile.get("sessionDir")
-        if not directory_value:
-            continue
-        other_directory = resolve_agent_path(validation.agent_dir, directory_value)
-        if is_within(session_path, other_directory):
-            raise ProfileError(
-                f"сессия {session_path} принадлежит профилю '{name}'; "
-                f"запустите с --profile {name} или --fork {validation.session_value}"
-            )
 
 
 def skill_name(skill_file: Path) -> str:
@@ -257,15 +178,6 @@ def extension_arguments(agent_dir: Path, profile: dict) -> list[str]:
     return arguments
 
 
-def session_directory_arguments(agent_dir: Path, profile: dict, user_arguments: list[str]) -> list[str]:
-    session_directory = profile.get("sessionDir")
-    if not session_directory:
-        return []
-    if option_present(user_arguments, SESSION_DIR_FLAG):
-        return []
-    return [SESSION_DIR_FLAG, str(resolve_agent_path(agent_dir, session_directory))]
-
-
 def read_agent_file(path: Path, description: str) -> str:
     try:
         return path.read_text(encoding="utf-8")
@@ -320,11 +232,10 @@ def choose_backend(home: Path, agent_dir: Path) -> tuple[str, str]:
     return "pi", str(agent_dir / "bin" / "pi")
 
 
-def expand_profile(agent_dir: Path, profile: dict, user_arguments: list[str]) -> list[str]:
+def expand_profile(agent_dir: Path, profile: dict) -> list[str]:
     arguments = list(profile_list(profile, "args"))
     arguments.extend(extension_arguments(agent_dir, profile))
     arguments.extend(skills_arguments(agent_dir, profile))
-    arguments.extend(session_directory_arguments(agent_dir, profile, user_arguments))
     arguments.extend(append_system_prompt_arguments(agent_dir, profile))
     return arguments
 
@@ -332,27 +243,15 @@ def expand_profile(agent_dir: Path, profile: dict, user_arguments: list[str]) ->
 def build_launch(user_arguments: list[str], agent_dir: Path, home: Path) -> Launch:
     profiles = load_profiles(agent_dir)
     requested_name, remaining_arguments = split_profile_argument(user_arguments)
-    remaining_arguments = normalize_equals_options(remaining_arguments)
     profile_name = requested_name or DEFAULT_PROFILE
     if profile_name not in profiles:
         raise ProfileError(
             f"неизвестный профиль '{profile_name}'; доступные: {available_profiles(profiles)}"
         )
     profile = profiles[profile_name]
-    session_values = option_values(remaining_arguments, SESSION_FLAG)
-    if session_values:
-        validate_session_profile(
-            SessionValidation(
-                session_value=session_values[-1],
-                selected_name=profile_name,
-                selected_profile=profile,
-                profiles=profiles,
-                agent_dir=agent_dir,
-            )
-        )
     unsafe_requested = option_present(remaining_arguments, UNSAFE_FLAG)
     cleaned_arguments = remove_option(remaining_arguments, UNSAFE_FLAG)
-    profile_flags = expand_profile(agent_dir, profile, cleaned_arguments)
+    profile_flags = expand_profile(agent_dir, profile)
     backend_kind, backend_path = choose_backend(home, agent_dir)
     if backend_kind == "pi-run":
         prefix = [UNSAFE_FLAG] if unsafe_requested else []

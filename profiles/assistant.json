@@ -1,6 +1,5 @@
 {
   "description": "Ассистент: без оркестрации и субагентов, минимальный набор расширений",
-  "sessionDir": "sessions/assistant",
   "excludeSkills": ["orchestration", "harness"],
   "extensions": [
     "builtin:codemode",
